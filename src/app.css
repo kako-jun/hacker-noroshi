@@ -852,3 +852,24 @@ a:hover {
 .assist-switch-text {
 	font-weight: bold;
 }
+
+/* PWA 更新 overlay (#184)。DESIGN.md: フラット・pt 単位・影/角丸/アニメーション無し。
+   背景は白(#ffffff)の 80% 不透明、枠はオレンジ(#ff6600)、箱はクリーム(#f6f6ef)、文字は黒。 */
+.pwa-update-overlay {
+	position: fixed;
+	inset: 0;
+	background: color-mix(in srgb, #ffffff 80%, transparent);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 99999;
+}
+.pwa-update-box {
+	background: #f6f6ef;
+	border: 1pt solid #ff6600;
+	color: #000000;
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: 10pt;
+	padding: 12pt 18pt;
+	text-align: center;
+}
