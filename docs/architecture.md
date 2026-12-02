@@ -395,8 +395,8 @@ score = ((points - 1) / (hours_since_post + 2)^1.8) / (flag_count + 1)^1.5
 クライアント（`+layout.svelte` の `onMount` → `startPwaUpdate`）の流れ:
 
 1. 起動時と `visibilitychange`（visible）で `registration.update()`。**既存 controller がある場合のみ**更新とみなす（初回インストールの claim では reload しない）
-2. waiting を検知（起動時 / `updatefound`→installed）→ `createUpdateFlow().start()`
-3. sessionStorage `noroshi-sw-update-time` の cooldown（10 秒）と進行中フラグで reload ループ・二重起動を防ぐ
+2. waiting を検知（起動時 / `updatefound`→installed / `visibilitychange` での再判定。cooldown で見送った更新を明けた後に拾う）→ `createUpdateFlow().start()`
+3. sessionStorage `noroshi-sw-update-time`（reload 実行直前に記録）の cooldown（10 秒）と進行中フラグで reload ループ・二重起動を防ぐ
 4. **defer**: text 系 input / textarea / contentEditable にフォーカス中、または textarea に下書き（空白以外）がある間は 3 秒ごとに再判定して待つ。最大 60 秒で強制続行
 5. overlay（`#pwa-update-overlay`。文言は i18n `pwa-update-restarting`、ja/en。DESIGN.md に従いフラット・pt 単位）→ 1.5 秒後に `SKIP_WAITING` を送る。再入力されたら overlay を隠して defer に戻る
 6. `controllerchange` で `location.reload()`。来なければ 2 秒後の fallback で reload（reload は一度だけ）
