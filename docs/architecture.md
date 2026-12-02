@@ -70,7 +70,10 @@ hacker-noroshi/
 │   │   │   ├── api.ts        # 公開 API v0 共通レスポンス + serializer (#131)
 │   │   │   └── userRoute.ts  # ユーザールートの共通ロジック
 │   │   ├── format.ts         # テキストフォーマット（URL自動リンク、*イタリック*）
+│   │   ├── pwaUpdate.ts      # PWA 更新フロー（純ロジック: cooldown / defer / reload）(#184)
+│   │   ├── pwaRegister.ts    # 更新検知のブラウザ結線（registration / overlay / sessionStorage）
 │   │   └── ranking.ts        # timeAgo, extractDomain 等のユーティリティ
+│   ├── service-worker.ts     # 更新検知専用 SW（キャッシュ・fetch 介入なし）
 │   ├── app.css               # グローバル CSS
 │   └── app.html              # HTML テンプレート
 ├── db/
@@ -384,3 +387,16 @@ score = ((points - 1) / (hours_since_post + 2)^1.8) / (flag_count + 1)^1.5
 ## listing の共通レンダラ（StoryList）
 
 ストーリー一覧を並べる各ページ（`/`, `/newest`, `/ask`, `/show`, `/best`, `/active`, `/polls`, `/from`, `/asknew`, `/noobstories`, `/shownew`, `/front`, `/search` の投稿部）は、`src/lib/components/StoryList.svelte` を使う。クライアント側の一覧状態（hide の楽観更新 `localHiddenIds` + `onhide`、`votedIds`/`flaggedIds` の Set 化、rank 計算、More リンク、アシストの先頭行ヒント `assistFirst`）をこのラッパに集約し、各ページは load 結果と `moreHref` を渡すだけにする（doctrine #3 webbed UI 重複の解消・#147）。`StoryList` の中で `StoryListItem` を行ごとに描画する。サーバー側で既に hidden な ID は `serverHiddenIds`（polls 等）で渡す。`rankStart={null}` で順位番号を出さない（`/search`）。
+
+## PWA 更新検知と自動再起動（#184）
+
+`src/service-worker.ts`（SvelteKit が自動登録）は **更新検知専用**で、キャッシュ・オフライン・fetch 介入をしない（SSR + D1 で古い HTML を返さないため）。`$service-worker` の `version` をビルドごとに埋めて SW のバイト列を変え、新ビルドをブラウザに検知させる。新 SW は install 後 waiting で待機する（install で skipWaiting しない）。
+
+クライアント（`+layout.svelte` の `onMount` → `startPwaUpdate`）の流れ:
+
+1. 起動時と `visibilitychange`（visible）で `registration.update()`。**既存 controller がある場合のみ**更新とみなす（初回インストールの claim では reload しない）
+2. waiting を検知（起動時 / `updatefound`→installed）→ `createUpdateFlow().start()`
+3. sessionStorage `noroshi-sw-update-time` の cooldown（10 秒）と進行中フラグで reload ループ・二重起動を防ぐ
+4. **defer**: text 系 input / textarea / contentEditable にフォーカス中、または textarea に下書き（空白以外）がある間は 3 秒ごとに再判定して待つ。最大 60 秒で強制続行
+5. overlay（`#pwa-update-overlay`。文言は i18n `pwa-update-restarting`、ja/en。DESIGN.md に従いフラット・pt 単位）→ 1.5 秒後に `SKIP_WAITING` を送る。再入力されたら overlay を隠して defer に戻る
+6. `controllerchange` で `location.reload()`。来なければ 2 秒後の fallback で reload（reload は一度だけ）

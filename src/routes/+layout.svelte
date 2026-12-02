@@ -1,10 +1,15 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import { label, localeToggleHref, tooltip } from '$lib/i18n';
+	import { startPwaUpdate } from '$lib/pwaRegister';
 	import { assistHint, assistIntro, assistSwitchLabel, assistAboutLabel, assistAboutUrl } from '$lib/assist';
 
 	let { data, children } = $props();
+
+	// PWA 更新検知（#184）。新 Service Worker があれば入力中でない時に overlay を出して reload する。
+	onMount(() => startPwaUpdate(() => data.locale));
 
 	// 画面の解説（.assist-intro）は現在の route だけで決まる純関数なので、各ページにベタ書きせず
 	// ここで 1 箇所だけ描画する（doctrine #3 webbed UI 重複の解消・#143）。route id にキーが無ければ空。
