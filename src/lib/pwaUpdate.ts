@@ -37,7 +37,7 @@ export function isEditingElement(el: Element | null): boolean {
 	if (el.tagName === 'TEXTAREA') return true
 	if (el.tagName === 'INPUT') {
 		const type = ((el as HTMLInputElement).type || 'text').toLowerCase()
-		return !['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'file', 'range', 'color'].includes(type)
+		return !['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'file', 'range', 'color', 'hidden'].includes(type)
 	}
 	return (el as HTMLElement).isContentEditable === true
 }
@@ -104,6 +104,8 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
 	const reloadOnce = () => {
 		if (reloaded) return
 		reloaded = true
+		// reload 実行直前に記録する（defer 中にタブを閉じた場合に「更新した」記録だけ残らないように）
+		deps.markUpdated()
 		deps.reload()
 	}
 
@@ -145,8 +147,7 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
 			if (disposed || applying) return false
 			if (isUpdateCooldownActive(deps.getLastUpdatedAt(), deps.now())) return false
 			applying = true
-			// defer 待機に入る前に記録する（待機中に再検知しても二重起動しない）
-			deps.markUpdated()
+			// 待機中の再検知による二重起動は applying フラグで防ぐ（cooldown 記録は reload 直前）
 			deferredMs = 0
 			waitForIdle()
 			return true

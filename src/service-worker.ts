@@ -13,7 +13,8 @@ import { version } from '$service-worker'
 const sw = self as unknown as ServiceWorkerGlobalScope
 
 // 意図的に install では skipWaiting しない（defer 制御のため）。
-// version は minify で消えないよう GET_VERSION の応答で実際に使う（ビルド毎に SW のバイト列を変える）。
+// version は minify で消えないよう GET_VERSION の応答で実際に使う。呼ぶ側は無いが、これが
+// ビルド毎に SW のバイト列を変えて新 SW を検知させる本体なので削除しないこと。
 
 sw.addEventListener('activate', (event) => {
 	event.waitUntil(sw.clients.claim())

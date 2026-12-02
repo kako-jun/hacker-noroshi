@@ -56,6 +56,7 @@ describe('pure guards', () => {
 		expect(isEditingElement({ tagName: 'INPUT', type: 'text' } as unknown as Element)).toBe(true);
 		expect(isEditingElement({ tagName: 'INPUT', type: 'submit' } as unknown as Element)).toBe(false);
 		expect(isEditingElement({ tagName: 'INPUT', type: 'checkbox' } as unknown as Element)).toBe(false);
+		expect(isEditingElement({ tagName: 'INPUT', type: 'hidden' } as unknown as Element)).toBe(false);
 		expect(isEditingElement({ tagName: 'DIV', isContentEditable: true } as unknown as Element)).toBe(true);
 		expect(isEditingElement({ tagName: 'DIV' } as Element)).toBe(false);
 	});
@@ -113,7 +114,21 @@ describe('update flow', () => {
 		expect(flow.start()).toBe(true);
 		vi.advanceTimersByTime(UPDATE_COOLDOWN_MS + 1000);
 		expect(flow.start()).toBe(false);
+		expect(deps.markUpdated).not.toHaveBeenCalled();
+	});
+
+	it('markUpdated は reload 直前（defer 中・overlay 中は記録されない）', () => {
+		let busy = true;
+		const { deps, flow, fire } = setup({ isBusy: vi.fn(() => busy) });
+		flow.start();
+		vi.advanceTimersByTime(DEFER_CHECK_INTERVAL_MS * 2);
+		expect(deps.markUpdated).not.toHaveBeenCalled();
+		busy = false;
+		vi.advanceTimersByTime(DEFER_CHECK_INTERVAL_MS + OVERLAY_DELAY_MS);
+		expect(deps.markUpdated).not.toHaveBeenCalled();
+		fire();
 		expect(deps.markUpdated).toHaveBeenCalledTimes(1);
+		expect(deps.reload).toHaveBeenCalledTimes(1);
 	});
 
 	it('入力中は defer（overlay も reload も出ない）し、idle になってから進む', () => {

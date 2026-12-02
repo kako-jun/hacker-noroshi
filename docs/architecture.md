@@ -400,3 +400,7 @@ score = ((points - 1) / (hours_since_post + 2)^1.8) / (flag_count + 1)^1.5
 4. **defer**: text 系 input / textarea / contentEditable にフォーカス中、または textarea に下書き（空白以外）がある間は 3 秒ごとに再判定して待つ。最大 60 秒で強制続行
 5. overlay（`#pwa-update-overlay`。文言は i18n `pwa-update-restarting`、ja/en。DESIGN.md に従いフラット・pt 単位）→ 1.5 秒後に `SKIP_WAITING` を送る。再入力されたら overlay を隠して defer に戻る
 6. `controllerchange` で `location.reload()`。来なければ 2 秒後の fallback で reload（reload は一度だけ）
+
+### 補足: SW 導入と PWA インストール可能判定（#184）
+
+既存の `static/manifest.webmanifest` は `name` / `short_name` / `start_url` / `display: standalone` / 192・512px アイコンを持つ（`src/app.html` から link 済み）。従来は SW が無かったため、SW 導入前後でインストール可能判定がどう変わるかを調べた範囲で記す。Chrome のインストール可能判定は manifest 要件に加えて SW 登録を求める時期があり、fetch ハンドラの有無も条件とされてきた（近年の Chrome では fetch ハンドラ必須の要件は緩和・撤廃の方向と理解しているが、バージョンごとの挙動は未検証）。本 SW は fetch ハンドラを持たないため、Chrome のバージョンによってはインストール可能と判定されず、あるいは新たに判定されてインストールバナー／メニュー項目が出る可能性がある。実機での確認はしていない。挙動を固定したい場合は、no-op の fetch ハンドラ追加（ネットワークへ素通し）や manifest 側の調整を別 Issue で検討する。

@@ -44,14 +44,9 @@ function showOverlay(message: string): void {
 	const overlay = document.createElement('div')
 	overlay.id = OVERLAY_ID
 	overlay.setAttribute('role', 'status')
-	// DESIGN.md: フラット・pt 単位・影/角丸/アニメーション無し
-	overlay.style.cssText =
-		'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.8);' +
-		'display:flex;align-items:center;justify-content:center;z-index:99999;'
+	overlay.className = 'pwa-update-overlay'
 	const box = document.createElement('div')
-	box.style.cssText =
-		'background:#f6f6ef;border:1pt solid #ff6600;color:#000000;' +
-		'font-family:Verdana,Geneva,sans-serif;font-size:10pt;padding:12pt 18pt;text-align:center;'
+	box.className = 'pwa-update-box'
 	box.textContent = message
 	overlay.appendChild(box)
 	document.body.appendChild(overlay)
@@ -96,7 +91,10 @@ export function startPwaUpdate(getLocale: () => Locale): () => void {
 	}
 
 	const onVisible = () => {
-		if (document.visibilityState === 'visible') registration?.update().catch(() => {})
+		if (document.visibilityState !== 'visible') return
+		registration?.update().catch(() => {})
+		// cooldown で見送った waiting を、明けた後に拾う
+		maybeApply()
 	}
 
 	let cancelled = false
