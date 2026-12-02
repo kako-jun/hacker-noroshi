@@ -166,6 +166,28 @@ describe('update flow', () => {
 		expect(deps.reload).toHaveBeenCalledTimes(1);
 	});
 
+	it('controllerchange と fallback の二重経路でも defer の60秒上限が早まらず、reload は1回・skipWaiting 再送なし', () => {
+		let busy = false;
+		const { deps, flow, fire } = setup({ isBusy: vi.fn(() => busy) });
+		flow.start();
+		vi.advanceTimersByTime(OVERLAY_DELAY_MS);
+		expect(deps.requestSkipWaiting).toHaveBeenCalledTimes(1);
+		// skipWaiting 後に入力が始まり、以降ずっと busy。controllerchange が先に来て、fallback も後から来る
+		busy = true;
+		fire();
+		vi.advanceTimersByTime(FALLBACK_RELOAD_MS);
+		fire();
+		expect(deps.reload).not.toHaveBeenCalled();
+		// 単一チェーンなので、skipWaiting 送信から MAX_DEFER_MS 経過するまで reload しない
+		vi.advanceTimersByTime(MAX_DEFER_MS - FALLBACK_RELOAD_MS - 1);
+		expect(deps.reload).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(DEFER_CHECK_INTERVAL_MS);
+		expect(deps.reload).toHaveBeenCalledTimes(1);
+		vi.advanceTimersByTime(MAX_DEFER_MS);
+		expect(deps.reload).toHaveBeenCalledTimes(1);
+		expect(deps.requestSkipWaiting).toHaveBeenCalledTimes(1);
+	});
+
 	it('dispose 後はタイマーが何もしない（アンマウント）', () => {
 		const { deps, flow } = setup();
 		flow.start();

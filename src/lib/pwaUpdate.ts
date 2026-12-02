@@ -109,10 +109,20 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
 		deps.reload()
 	}
 
+	// reload 待ちの defer は単一チェーン。controllerchange 経由と fallback タイマー経由が並走しても、
+	// 再試行タイマーは同時に1本だけにして deferredMs の二重加算（60秒上限の短縮）を防ぐ。
+	let reloadRetryPending = false
+
 	const attemptReload = () => {
-		if (reloaded) return
+		if (reloaded || reloadRetryPending) return
 		if (busy()) {
-			deferAgain(attemptReload)
+			deps.hideOverlay()
+			deferredMs += DEFER_CHECK_INTERVAL_MS
+			reloadRetryPending = true
+			later(() => {
+				reloadRetryPending = false
+				attemptReload()
+			}, DEFER_CHECK_INTERVAL_MS)
 			return
 		}
 		deps.showOverlay()
