@@ -20,7 +20,7 @@ const ASSIST_INTRO: Record<Locale, Record<string, string>> = {
 		// 日本語ラベルを先に出し、本家 Hacker News（英語）の用語を括弧で教える＝見ている語と一致しつつ、
 		// いずれ英語の本家でデビューするための練習になる（#140）。
 		// 頭の intro は「この画面は◯◯（HN語）」程度の短い1〜2文に留め、詳細は対象 UI 脇のヒントに任せる（#170）。
-		'/': 'ここは「ハッカーのろし」。本家 Hacker News（英語）でデビューするための練習場です。新着（new）・質問（Ask）・作ったもの（Show）を眺めて、気軽に投稿してみましょう。',
+		'/': 'ここは「ハッカーのろし」。本家 Hacker News（英語）でデビューするための練習場です。新着（new）・質問（Ask）・作ったもの（Show）を眺めてみましょう。',
 		'/submit': '投稿ページです。タイトルと、リンク（URL）か本文（text）のどちらかを入れて送信します。',
 		'/ask': '質問（本家 Hacker News では「Ask」）＝コミュニティへの質問・相談が集まる場所です。',
 		'/show': '作ったもの（本家 Hacker News では「Show」）＝自作のツールやサービスを見せる場所です。',
@@ -59,7 +59,7 @@ const ASSIST_INTRO: Record<Locale, Record<string, string>> = {
 		'/ipban': 'あなたの IP がアクセス禁止（IP BAN）になっていないか確認するページです。されていれば、その場で解除を申請できます。'
 	},
 	en: {
-		'/': 'This is Hacker Noroshi — a practice ground for debuting on the real (English) Hacker News. Browse new / ask / show and try posting.',
+		'/': 'This is Hacker Noroshi — a practice ground for debuting on the real (English) Hacker News. Browse new / ask / show.',
 		'/submit': 'The submit page. Enter a title and either a URL or text, then submit.',
 		'/ask': 'Ask — questions and discussion for the community.',
 		'/show': 'Show — a place to show tools and services you built.',
@@ -105,6 +105,7 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'submit.title': 'タイトル。何を見せる／聞くのかを一行で。例：「◯◯という CLI を作った」。',
 		'submit.url': 'リンクを共有する場合は URL を。本文で語るなら空のままで構いません。',
 		'submit.text': '本文。質問や説明はこちらに。URL を空にすると本文での投稿になります。',
+		'submit.story-type': '種別。投稿の種類です。「質問」を選ぶと Ask、「作ったもの」を選ぶと Show になります。',
 		'submit.submit': '押すと投稿され、その投稿ページへ移動します。',
 		'newpoll.title': 'アンケートのタイトル。何を聞きたいかを一行で。例：「好きなエディタは？」。',
 		'newpoll.text': '補足の本文（任意）。質問の背景や前提があれば書いておきましょう。',
@@ -124,7 +125,7 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'story.hide': '非表示（hide）＝この投稿を自分の一覧から消します。',
 		'story.un-hide': '非表示解除（un-hide）＝この一覧に戻し、通常の投稿として再表示します。',
 		'story.flag': '通報（flag）＝規約違反を運営に知らせます。',
-		'story.comments': 'このリンクから議論（コメント）に入れます。',
+		'story.comments': '「2コメント」のような件数リンクから議論（コメント）に入れます。',
 		// /item のストーリー操作行・コメント行。旧「item.controls」1段落を同じく要素単位に分割（#172）。
 		// upvote は本体▲ボタン直下、favorite/hide/flag/edit/delete は item-meta 行の各リンク直下、
 		// comment-toggle/reply は連呼を避けるため最初のコメント行にだけ1回出す。
@@ -142,17 +143,20 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'comment.edit': '編集（edit）＝コメントから2時間だけ内容を書き換えられます（本家 HN と同じ編集期限）。',
 		'comment.flag': '通報（flag）＝規約違反を運営に知らせます。',
 		'comment.vouch': '復活（vouch）＝通報（flag）の蓄積で dead になったコメントを取り消し、また表示させます。',
-		// 右下ドック（ⓘ＋アシストスイッチ）の真上に右寄せで1回（#170 で最上部から移設）。メタ操作（言語・
-		// アシスト本体）への気づき。カルマは meta.karma に分離し、ログイン中（= 実際に (123) が見える）ときだけ
-		// layout が後段に足す。
+		// 右下ドック（ⓘ＋アシストスイッチ）の真上に左揃えで1回（#170 で最上部から移設）。
+		// ドックのものだけを短く説明する。言語切替は「表示言語は右上の〜」の1文だけ残し、
+		// カルマは meta.karma に分離し、ログイン中（= 実際に (123) が見える）ときだけ
+		// layout が後段に足す。左揃えなのは、右寄せの長文は読みにくく、短い文の並びを
+		// 自然な行頭で読ませるため（2026-12-04 UI改善）。
 		'meta.controls':
-			'下に並ぶ ⓘ ボタンと「アシスト」スイッチの説明です。「アシスト」スイッチがこの操作補助の本体で、オフにすると解説が消え、本家 Hacker News と同じ素の画面に戻ります。慣れたらオフにして、本家へデビューしましょう。ⓘ はこのサイトの目的（HN の練習場）の説明へ飛びます。表示言語は右上の「English」リンクで切り替えられます。',
-		'meta.karma': 'また、ログイン中はヘッダのあなたの名前の右の数字 (123) がカルマ（karma＝評価点）です。'
+			'ⓘ はこのサイトの目的の説明へ。「アシスト」をオフにすると解説が消え、本家と同じ画面に戻ります。表示言語は右上の「English」で切り替えられます。',
+		'meta.karma': 'ヘッダの名前の右の (123) はカルマ（評価点）です。'
 	},
 	en: {
 		'submit.title': 'Title. One line describing what you made or ask. e.g. "I built a CLI called X".',
 		'submit.url': 'Add a URL if you are sharing a link. Leave it empty to post text instead.',
 		'submit.text': 'Body. Put your question or explanation here. Empty URL means a text post.',
+		'submit.story-type': 'Type. Pick what kind of post this is — Ask for a question, Show for something you made.',
 		'submit.submit': 'Posts your submission and takes you to its page.',
 		'newpoll.title': 'Poll title. One line for what you want to ask. e.g. "What is your favorite editor?".',
 		'newpoll.text': 'Optional body. Add any context or background for the question.',
@@ -168,7 +172,7 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'story.hide': 'hide removes this post from your list.',
 		'story.un-hide': 'un-hide brings this post back to that list, showing it as a normal post again.',
 		'story.flag': 'flag reports a rule violation to the mods.',
-		'story.comments': 'This link opens the discussion (comments).',
+		'story.comments': "The link with the comment count (e.g. '2 comments') opens the discussion.",
 		'item.upvote': 'The ▲ is upvote — push up posts you like.',
 		'item.favorite': "favorite bookmarks this post to your profile's favorites.",
 		'item.hide': 'hide removes this post from your list.',
@@ -185,8 +189,8 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'comment.vouch':
 			'vouch reverses being marked dead from flags, making the comment visible again.',
 		'meta.controls':
-			'Just below sit a round ⓘ button and a switch labeled "Assist". The "Assist" switch is this assist itself — turn it off and the guides disappear, leaving the plain screen identical to the real Hacker News. Once you are comfortable, switch it off and graduate to the real thing. The ⓘ opens an explanation of what this site is for. Use the 「日本語」 link at the top-right to switch the display language.',
-		'meta.karma': 'Also, when you are logged in, the number (123) next to your name in the header is your karma (reputation).'
+			'The ⓘ opens an explanation of what this site is for. Turn "Assist" off and the guides disappear, leaving the plain screen of the real Hacker News. Switch the display language with the 「日本語」 link at the top-right.',
+		'meta.karma': 'The number (123) next to your name in the header is your karma (reputation).'
 	}
 };
 
