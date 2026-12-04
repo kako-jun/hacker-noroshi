@@ -55,12 +55,9 @@ export const UI_LABELS = {
 		'story-type-story': 'Story',
 		'story-type-ask': 'Ask HN',
 		'story-type-show': 'Show HN',
-		'story-type-assist':
-			'Hacker Noroshi assistance: choose a type here, or keep using HN-style "Ask HN:" / "Show HN:" title prefixes.',
 		choices: 'choices',
 		or: 'or',
-		'form-note-submit':
-			'Leave url blank for a text post. The type selector is Hacker Noroshi assistance; HN-style "Ask HN:" / "Show HN:" title prefixes still work.',
+		'form-note-submit': 'Leave url blank for a text post.',
 		'form-note-poll-prefix': 'Or',
 		'form-note-poll-link': 'submit a poll',
 		'form-note-poll':
@@ -144,12 +141,9 @@ export const UI_LABELS = {
 		'story-type-story': '通常投稿',
 		'story-type-ask': '質問',
 		'story-type-show': '作ったもの',
-		'story-type-assist':
-			'操作補助: ここで種別を選べます。HN互換の "Ask HN:" / "Show HN:" タイトル指定も引き続き使えます。',
 		choices: '選択肢',
 		or: 'または',
-		'form-note-submit':
-			'URLを空にするとテキスト投稿になります。種別は操作補助です。HN互換の "Ask HN:" / "Show HN:" タイトル指定も引き続き使えます。',
+		'form-note-submit': 'URLを空にするとテキスト投稿になります。',
 		'form-note-poll-prefix': 'または',
 		'form-note-poll-link': '投票を投稿',
 		'form-note-poll':

@@ -218,7 +218,7 @@ test.describe('assist mode', () => {
 		page
 	}) => {
 		// #170: メタ解説は最上部 .assist-hint から右下ドックへ移設し、ⓘ＋スイッチ（.assist-dock-controls）の
-		// 真上に右寄せで積む。実レイアウトの bounding box で「メタが上」を保証する（CSS の縦積み順の回帰防止）。
+		// 真上に積む（ドックは右下固定）。実レイアウトの bounding box で「メタが上」を保証する（CSS の縦積み順の回帰防止）。
 		await page.goto('/locale?lang=ja&next=/newest');
 		await page.waitForLoadState('networkidle');
 		const sw = page.locator('.assist-switch');

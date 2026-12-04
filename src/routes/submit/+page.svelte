@@ -38,7 +38,7 @@
 								<option value={option.id} selected={(form?.storyType ?? 'story') === option.id}>{l(option.labelKey)}</option>
 							{/each}
 						</select>
-						<div class="form-note assist-note">{l('story-type-assist')}</div>
+						<div class="assist-hint">{assistHint('submit.story-type', data.locale)}</div>
 					</td>
 				</tr>
 				<tr>
@@ -68,10 +68,3 @@
 		{l('form-note-poll-prefix')} <a href="/newpoll">{l('form-note-poll-link')}</a>.
 	</div>
 </div>
-
-<style>
-	.assist-note {
-		margin-top: 3pt;
-		max-width: 500px;
-	}
-</style>

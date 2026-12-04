@@ -9,6 +9,7 @@ import {
 	assistIntro,
 	assistSwitchLabel
 } from '../../src/lib/assist';
+import { UI_LABELS } from '../../src/lib/i18n';
 
 /**
  * fs で src/routes を走査し、`+page.svelte` を持つディレクトリから SvelteKit の route id を導出する。
@@ -265,5 +266,106 @@ describe('assistHint の comment.* キー（#175: /comment/[id] アクション�
 			expect(hint).not.toContain('通報');
 			expect(hint).not.toContain('復活');
 		}
+	});
+});
+
+/**
+ * E. #186: アシスト説明の改善（文言短縮・投稿種別ヒント新設・intro 締めの変更）の回帰ガード。
+ * 旧文言の固有句が戻っていないことと、新文言の要点が揃っていることを公開関数越しに固定する。
+ * 1テスト1観点（TC-U1〜TC-U8）。
+ */
+describe('assist の新文言（#186）', () => {
+	// TC-U1: 新設キー submit.story-type が ja/en 両方で実在する（片ロケールだけの追加を検出）。
+	it('TC-U1: submit.story-type は ja/en 両方とも非空（新設ヒントの実在）', () => {
+		expect(assistHint('submit.story-type', 'ja')).not.toBe('');
+		expect(assistHint('submit.story-type', 'en')).not.toBe('');
+	});
+
+	// TC-U2: 種別ヒントの内容。ja は UI の種別名と本家用語を結びつけ、en は日本語を混ぜない。
+	it('TC-U2: submit.story-type(ja) は「質問」「作ったもの」「Ask」「Show」を含み、(en) は日本語の種別名を含まない', () => {
+		const ja = assistHint('submit.story-type', 'ja');
+		expect(ja).toContain('質問');
+		expect(ja).toContain('作ったもの');
+		expect(ja).toContain('Ask');
+		expect(ja).toContain('Show');
+
+		const en = assistHint('submit.story-type', 'en');
+		expect(en).not.toContain('質問');
+		expect(en).not.toContain('作ったもの');
+	});
+
+	// TC-U3: トップ intro の締め。旧版の投稿への誘い文句（ja「気軽に投稿してみましょう」/
+	// en "try posting"）が戻っていないこと。
+	it('TC-U3: トップ intro は新文言で、ja は「眺めてみましょう」で終わり旧締めを含まず、en は "try posting" を含まない', () => {
+		const ja = assistIntro('/', 'ja');
+		expect(ja.endsWith('眺めてみましょう。')).toBe(true);
+		expect(ja).not.toContain('気軽に投稿してみましょう');
+
+		const en = assistIntro('/', 'en');
+		expect(en).not.toContain('try posting');
+	});
+
+	// TC-U4: story.comments は「何件のコメントか」が分かる件数リンクとして説明する。
+	// 旧 ja の「このリンク」だけの表現（何のリンクか分からない）への巻き戻しを検出する。
+	it('TC-U4: story.comments(ja) は「2コメント」を含み旧表現「このリンク」を含まず、(en) は件数への言及を含む', () => {
+		const ja = assistHint('story.comments', 'ja');
+		expect(ja).toContain('2コメント');
+		expect(ja).not.toContain('このリンク');
+
+		const en = assistHint('story.comments', 'en');
+		expect(en.includes('comment count') || en.includes("'2 comments'")).toBe(true);
+	});
+
+	// TC-U5: meta.controls は短縮版。要点（ⓘ・オフで素の画面・右上の言語リンク）だけが残り、
+	// 旧長文の固有句（ja「慣れたらオフにして、本家へデビューしましょう」/ en "graduate to the real thing"）は消えている。
+	it('TC-U5: meta.controls は新短縮文の要点を持ち、旧長文の固有句を含まない', () => {
+		const ja = assistHint('meta.controls', 'ja');
+		expect(ja).toContain('ⓘ');
+		expect(ja).toContain('オフにすると');
+		expect(ja).toContain('本家と同じ画面');
+		expect(ja).toContain('右上の「English」');
+		expect(ja).not.toContain('慣れたらオフにして、本家へデビューしましょう');
+
+		const en = assistHint('meta.controls', 'en');
+		expect(en).toContain('ⓘ');
+		expect(en).toContain('Turn "Assist" off');
+		expect(en).toContain('guides disappear');
+		expect(en).toContain('「日本語」');
+		expect(en).toContain('top-right');
+		expect(en).not.toContain('graduate to the real thing');
+	});
+
+	// TC-U6: カルマ説明は meta.karma 側に分離され、meta.controls へ混入していない
+	// （layout はログイン時だけ meta.karma を後段に足すため、controls 側に (123) があると二重表示になる）。
+	it('TC-U6: meta.karma は ja/en 両方非空で (123) を含み、meta.controls には (123) もカルマ説明も混入していない', () => {
+		for (const locale of ['ja', 'en'] as const) {
+			const karma = assistHint('meta.karma', locale);
+			expect(karma, `meta.karma (${locale})`).not.toBe('');
+			expect(karma).toContain('(123)');
+		}
+		expect(assistHint('meta.controls', 'ja')).not.toContain('(123)');
+		expect(assistHint('meta.controls', 'en')).not.toContain('(123)');
+		expect(assistHint('meta.controls', 'ja')).not.toContain('カルマ');
+		expect(assistHint('meta.controls', 'en')).not.toContain('karma');
+	});
+
+	// TC-U7: UI_LABELS のキー集合が ja/en で完全一致する。#186 で削除した種別まわりの
+	// 補助ラベルが片ロケールにだけ残るような非対称を検出する。
+	it('TC-U7: UI_LABELS の ja/en キー集合が完全一致する', () => {
+		const jaKeys = Object.keys(UI_LABELS.ja).sort();
+		const enKeys = Object.keys(UI_LABELS.en).sort();
+		const jaOnly = jaKeys.filter((k) => !enKeys.includes(k));
+		const enOnly = enKeys.filter((k) => !jaKeys.includes(k));
+		expect(
+			{ jaOnly, enOnly },
+			`UI_LABELS が ja/en で非対称: ja のみ=${JSON.stringify(jaOnly)} en のみ=${JSON.stringify(enOnly)}`
+		).toEqual({ jaOnly: [], enOnly: [] });
+	});
+
+	// TC-U8: 未知キーは空文字という既存仕様の維持（TC-U1 と対で、実在キーの非空が
+	// 「何を引いても非空」による空回りでないことを固定する）。
+	it('TC-U8: 未知のヒントキーは ja/en とも空文字を返す（既存仕様の維持）', () => {
+		expect(assistHint('no.such.key.exists', 'ja')).toBe('');
+		expect(assistHint('no.such.key.exists', 'en')).toBe('');
 	});
 });

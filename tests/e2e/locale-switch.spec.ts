@@ -34,8 +34,9 @@ test.describe('locale switching', () => {
 		await expect(page.locator('.hn-form td', { hasText: /^タイトル$/ })).toBeVisible();
 		await expect(page.locator('.hn-form td', { hasText: /^本文$/ })).toBeVisible();
 		await expect(page.locator('.hn-form button[type="submit"]')).toHaveText('投稿');
-		// #139 の操作補助注記（.form-note.assist-note）もフォーム内に出るため、URL 注記だけを狙う。
-		await expect(page.locator('.form-note:not(.assist-note)').first()).toContainText('URLを空にすると');
+		// 種別の説明は 2026-12-04 以降アシストの青ヒント（.assist-hint）になり、灰色の .form-note
+		// には残っていない。URL 注記だけを狙う（.form-note は submit 直下の URL 注記が先頭）。
+		await expect(page.locator('.form-note').first()).toContainText('URLを空にすると');
 	});
 
 	test('renders story row action labels in Japanese mode', async ({ page }) => {
