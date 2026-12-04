@@ -327,7 +327,11 @@ describe('assist の新文言（#186）', () => {
 		expect(ja).not.toContain('慣れたらオフにして、本家へデビューしましょう');
 
 		const en = assistHint('meta.controls', 'en');
+		expect(en).toContain('ⓘ');
+		expect(en).toContain('Turn "Assist" off');
+		expect(en).toContain('guides disappear');
 		expect(en).toContain('「日本語」');
+		expect(en).toContain('top-right');
 		expect(en).not.toContain('graduate to the real thing');
 	});
 

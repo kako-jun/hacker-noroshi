@@ -12,8 +12,7 @@ import { join, relative, sep } from 'node:path';
  * ここが巻き戻ると「アシスト OFF でも自称つきの注記が見える」旧挙動が復活する。
  *
  * 注意: このファイル自身は検査対象の文字列リテラルを含むため、走査から除外する。
- * 許容される唯一の例外は e2e セレクタ内の `:not(.assist-note)`（旧クラスが付かない側を
- * 狙うための否定セレクタで、定義でも実使用でもない）。
+ * 許容例外はない: 対象範囲に旧クラスの参照が一切残っていないことを検査する。
  */
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -53,11 +52,10 @@ function toRel(absPath: string): string {
 }
 
 describe('#186 で削除した旧種別注記の残骸がない（静的検査）', () => {
-	// TC-S1: 旧ラベルキーと旧クラスの参照が、許容例外（e2e セレクタの否定指定）を除き残っていない。
+	// TC-S1: 旧ラベルキーと旧クラスの参照が、例外なく残っていない。
 	it('TC-S1: 旧キーと旧クラスへの参照が src/・tests/・docs/・DESIGN.md に残っていない', () => {
 		const legacyKey = 'story-type' + '-assist';
 		const legacyClass = '.assist' + '-note';
-		const allowedSelector = ':not(' + legacyClass + ')';
 
 		const violations: string[] = [];
 		for (const file of scanTargets()) {
@@ -65,9 +63,7 @@ describe('#186 で削除した旧種別注記の残骸がない（静的検査�
 			if (content.includes(legacyKey)) {
 				violations.push(`${toRel(file)}: 旧ラベルキーへの参照`);
 			}
-			// 許容例外の否定セレクタを取り除いてから旧クラスの残存を見る。
-			const withoutAllowed = content.split(allowedSelector).join('');
-			if (withoutAllowed.includes(legacyClass)) {
+			if (content.includes(legacyClass)) {
 				violations.push(`${toRel(file)}: 旧クラスへの参照`);
 			}
 		}
