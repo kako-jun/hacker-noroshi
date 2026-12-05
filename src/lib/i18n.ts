@@ -2,8 +2,13 @@ export const LOCALES = ['en', 'ja'] as const;
 export type Locale = (typeof LOCALES)[number];
 export type StoryType = 'story' | 'ask' | 'show';
 
+/** 値が対応言語かどうか。言語追加は LOCALES への1行追加で済むよう、判定はここに寄せる。 */
+export function isLocale(raw: unknown): raw is Locale {
+	return typeof raw === 'string' && (LOCALES as readonly string[]).includes(raw);
+}
+
 export function normalizeLocale(raw: string | null | undefined): Locale {
-	return raw === 'ja' ? 'ja' : 'en';
+	return isLocale(raw) ? raw : 'en';
 }
 
 // Stable UI label keys. English and Japanese are display data for the same
@@ -231,10 +236,23 @@ export function localeToggleHref(locale: Locale, pathname: string, search = ''):
 	return `/locale?lang=${alternateLocale(locale)}&next=${encodeURIComponent(next)}`;
 }
 
-/** 解説言語（右下ドック）だけを切り替えるリンク。UI 言語の切替とは独立（2026-12-05）。 */
-export function assistLocaleToggleHref(locale: Locale, pathname: string, search = ''): string {
+/**
+ * 言語の表示名（その言語自身の名前）。言語セレクタは対応言語を全部並べるので、
+ * 名前はここを正本にする（言語が増えたら LOCALES とここに1行足すだけ）。
+ */
+export const LOCALE_NAMES: Record<Locale, string> = {
+	en: 'English',
+	ja: '日本語'
+};
+
+export function localeName(locale: Locale): string {
+	return LOCALE_NAMES[locale];
+}
+
+/** 解説言語（右下ドック）を指定の言語に切り替えるリンク。UI 言語の切替とは独立（2026-12-05）。 */
+export function assistLocaleHref(target: Locale, pathname: string, search = ''): string {
 	const next = `${pathname}${search}`;
-	return `/assist-locale?lang=${alternateLocale(locale)}&next=${encodeURIComponent(next)}`;
+	return `/assist-locale?lang=${target}&next=${encodeURIComponent(next)}`;
 }
 
 // English UI label -> Japanese tooltip. Kept for English mode and for places

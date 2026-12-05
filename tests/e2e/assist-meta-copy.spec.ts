@@ -42,7 +42,7 @@ test.describe('.assist-meta の文言と配置 (#186)', () => {
 
 		const meta = page.locator('.assist-meta');
 		await expect(meta).toBeVisible();
-		// meta.controls の新短縮文（右上＝サイトの言語・ドック＝解説の言語の独立の言及）も同じ箱に出ている。
+		// meta.controls の新短縮文（右上: サイトの言語・ドック: 解説の言語、という独立の言及）も同じ箱に出ている。
 		await expect(meta).toContainText('サイトの表示言語は右上');
 		await expect(meta).toContainText('互いに影響しません');
 		// ログイン中だけ末尾に足される meta.karma。
@@ -60,7 +60,7 @@ test.describe('.assist-meta の文言と配置 (#186)', () => {
 
 		const meta = page.locator('.assist-meta');
 		await expect(meta).toBeVisible();
-		await expect(meta).toContainText('Help: 日本語');
+		await expect(meta).toContainText('list of language names');
 		await expect(meta).toContainText('independent');
 		await expect(meta).toContainText('(123)');
 		await expect(meta).toContainText('karma');

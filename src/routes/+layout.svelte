@@ -2,13 +2,13 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { assistLocaleToggleHref, label, localeToggleHref, tooltip } from '$lib/i18n';
+	import { assistLocaleHref, label, LOCALES, localeName, localeToggleHref, tooltip } from '$lib/i18n';
 	import { startPwaUpdate } from '$lib/pwaRegister';
 	import {
 		assistHint,
 		assistIntro,
-		assistLangToggleLabel,
-		assistLangToggleTitle,
+		assistLangOptionTitle,
+		assistLangSelectorLabel,
 		assistSwitchLabel,
 		assistAboutLabel,
 		assistAboutUrl
@@ -148,7 +148,8 @@
 		<div class="hn-header-right">
 			<a href={localeToggleHref(data.locale, page.url.pathname, page.url.search)}>{l('lang')}</a> |
 			{#if data.user}
-				<a href="/user/{data.user.username}">{data.user.username}</a> ({data.user.karma}) |
+				<a href="/user/{data.user.username}" class="hn-header-user">{data.user.username}</a>
+				<span class="hn-header-karma">({data.user.karma})</span> |
 				<!-- フル遷移でログアウトする（data-sveltekit-reload）。SPA だと /logout の load が session を消しても
 				     layout の cookie 読みは依存追跡外で再実行されず、ヘッダが「ログイン中」のまま残る（リロードまで）。
 				     さらに body の preload-data="hover" で hover すると /logout load が先読みされ session が消える事故も防ぐ。 -->
@@ -180,8 +181,10 @@
 	<!-- アシストモードのスイッチ（#140）。右下に固定・スクロール追従。青/ガラスで HN コアと分離。
 	     押すと即トグル（リロード無し）。aria-pressed で状態を支援技術へ伝える。
 	     左隣の ⓘ リンク（#160）は常設（assist ON/OFF どちらでも表示）で llll-ll の目的記事へ別タブで飛ぶ。
-	     ⓘ とスイッチの間には解説言語トグル（2026-12-05）を常設する。解説の言語だけを
-	     切り替え、右上のサイト言語とは連動しない。表示は切替先の言語名で読ませる。
+	     ⓘ とスイッチの間には解説言語セレクタ（2026-12-05 追加、2026-12-06 作り直し）を常設する。
+	     対応言語の名前を全部並べ、現在の言語はリンクでなく太字で示す（ヘッダ nav の現在ページ
+	     表示と同じ流儀）。単独トグルは「今の言語か切替先か」が紛らわしく、3言語以上にも
+	     伸ばせないため廃止した。解説の言語だけを切り替え、右上のサイト言語とは連動しない。
 	     メタ解説（言語/アシスト本体/カルマ）は最上部でなく、この ⓘ＋スイッチの真上に出す（#170）。本文は左揃え（#186）。
 	     .assist-meta は .assist-on ゲートで OFF 時は非表示＝素の HN へ完全復元の不変条件を守る。 -->
 	<div class="assist-dock">
@@ -204,14 +207,22 @@
 					<rect x="7.1" y="6.4" width="1.8" height="5.4" rx="0.9" fill="currentColor" />
 				</svg>
 			</a>
-			<a
-				class="assist-lang-toggle"
-				href={assistLocaleToggleHref(data.assistLocale, page.url.pathname, page.url.search)}
-				title={assistLangToggleTitle(data.assistLocale)}
-				aria-label={assistLangToggleTitle(data.assistLocale)}
-			>
-				{assistLangToggleLabel(data.assistLocale)}
-			</a>
+			<span class="assist-lang-select" role="group" aria-label={assistLangSelectorLabel(data.assistLocale)}>
+				{#each LOCALES as loc, i (loc)}
+					{#if i > 0}
+						<span class="assist-lang-sep" aria-hidden="true">|</span>
+					{/if}
+					{#if loc === data.assistLocale}
+						<span class="assist-lang-current" aria-current="true">{localeName(loc)}</span>
+					{:else}
+						<a
+							class="assist-lang-link"
+							href={assistLocaleHref(loc, page.url.pathname, page.url.search)}
+							title={assistLangOptionTitle(loc, data.assistLocale)}>{localeName(loc)}</a
+						>
+					{/if}
+				{/each}
+			</span>
 			<button
 				type="button"
 				class="assist-switch"

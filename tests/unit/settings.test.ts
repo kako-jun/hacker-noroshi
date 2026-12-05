@@ -8,7 +8,8 @@ import {
 	SETTINGS_COOKIE,
 	type Settings
 } from '../../src/lib/settings';
-import { assistLangToggleLabel, assistLangToggleTitle } from '../../src/lib/assist';
+import { assistLangOptionTitle, assistLangSelectorLabel } from '../../src/lib/assist';
+import { assistLocaleHref, LOCALES, localeName } from '../../src/lib/i18n';
 
 /**
  * 設定の単一保存形式（settings cookie）と、UI 言語／解説言語の分離（2026-12-05）。
@@ -132,14 +133,32 @@ describe('parseSettingsCookieHeader（クライアントの読み直し）', () 
 	});
 });
 
-describe('assistLangToggleLabel / assistLangToggleTitle', () => {
-	it('ラベルは切替先の言語名で読ませる', () => {
-		expect(assistLangToggleLabel('ja')).toBe('解説: English');
-		expect(assistLangToggleLabel('en')).toBe('Help: 日本語');
+describe('解説言語セレクタ（2026-12-06 作り直し）', () => {
+	it('グループラベルは現在の解説言語で「解説の言語」と分かる文言', () => {
+		expect(assistLangSelectorLabel('ja')).toBe('解説の言語');
+		expect(assistLangSelectorLabel('en')).toBe('Guide language');
 	});
 
-	it('説明は現在の解説言語で書かれ、サイト言語が変わらない旨を含む', () => {
-		expect(assistLangToggleTitle('ja')).toContain('英語に切り替える');
-		expect(assistLangToggleTitle('en')).toContain('Japanese');
+	it('他言語リンクの説明は対象言語名を含み、サイト言語が変わらない旨を添える', () => {
+		expect(assistLangOptionTitle('en', 'ja')).toContain('「English」');
+		expect(assistLangOptionTitle('en', 'ja')).toContain('切り替える');
+		expect(assistLangOptionTitle('ja', 'en')).toContain('日本語');
+		expect(assistLangOptionTitle('ja', 'en')).toContain('site language stays');
+	});
+
+	it('対応言語は全て表示名を持ち、セレクタは LOCALES の列挙だけで組める', () => {
+		expect(LOCALES.length).toBeGreaterThanOrEqual(2);
+		for (const loc of LOCALES) {
+			expect(localeName(loc).length).toBeGreaterThan(0);
+		}
+		expect(localeName('en')).toBe('English');
+		expect(localeName('ja')).toBe('日本語');
+	});
+
+	it('assistLocaleHref は対象言語を明示し、遷移先を保持する', () => {
+		expect(assistLocaleHref('en', '/item', '?x=1')).toBe(
+			`/assist-locale?lang=en&next=${encodeURIComponent('/item?x=1')}`
+		);
+		expect(assistLocaleHref('ja', '/')).toBe(`/assist-locale?lang=ja&next=${encodeURIComponent('/')}`);
 	});
 });

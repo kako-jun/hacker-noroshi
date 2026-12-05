@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
 import {
@@ -7,8 +7,11 @@ import {
 	assistAboutUrl,
 	assistHint,
 	assistIntro,
+	assistLangOptionTitle,
+	assistLangSelectorLabel,
 	assistSwitchLabel
 } from '../../src/lib/assist';
+import { LOCALES } from '../../src/lib/i18n';
 import { UI_LABELS } from '../../src/lib/i18n';
 
 /**
@@ -318,14 +321,14 @@ describe('assist の新文言（#186）', () => {
 
 	// TC-U5: meta.controls は短縮版。要点（ⓘ・オフで素の画面・2つの言語設定の独立）だけが残り、
 	// 旧長文の固有句（ja「慣れたらオフにして、本家へデビューしましょう」/ en "graduate to the real thing"）は消えている。
-	// 2026-12-05 の言語分離以降は「右上＝サイトの言語、ドック＝解説の言語、互いに独立」を教える。
+	// 2026-12-05 の言語分離以降は「右上: サイトの言語、ドック: 解説の言語、互いに独立」を教える。
 	it('TC-U5: meta.controls は新短縮文の要点を持ち、旧長文の固有句を含まない', () => {
 		const ja = assistHint('meta.controls', 'ja');
 		expect(ja).toContain('ⓘ');
 		expect(ja).toContain('オフにすると');
 		expect(ja).toContain('本家と同じ画面');
 		expect(ja).toContain('サイトの表示言語は右上');
-		expect(ja).toContain('解説: English');
+		expect(ja).toContain('言語名の並び');
 		expect(ja).toContain('互いに影響しません');
 		expect(ja).not.toContain('慣れたらオフにして、本家へデビューしましょう');
 
@@ -334,7 +337,7 @@ describe('assist の新文言（#186）', () => {
 		expect(en).toContain('Turn "Assist" off');
 		expect(en).toContain('guides disappear');
 		expect(en).toContain('top-right');
-		expect(en).toContain('Help: 日本語');
+		expect(en).toContain('list of language names');
 		expect(en).toContain('independent');
 		expect(en).not.toContain('graduate to the real thing');
 	});
@@ -371,5 +374,74 @@ describe('assist の新文言（#186）', () => {
 	it('TC-U8: 未知のヒントキーは ja/en とも空文字を返す（既存仕様の維持）', () => {
 		expect(assistHint('no.such.key.exists', 'ja')).toBe('');
 		expect(assistHint('no.such.key.exists', 'en')).toBe('');
+	});
+});
+
+/**
+ * C. 表記統一ガード（2026-12-06、kako の指摘）。
+ * 解説文は「A = B」式の定義表記を使わず、コロンや自然な文章で書く。
+ * - 辞書ファイル（src/lib/assist.ts）のどこにも全角イコール「＝」を置かない
+ *   （コメント含め全面禁止にすることで、文字列への混入を機械的に防ぐ）。
+ * - 公開 API 越しに引ける全 intro（全 route id × ja/en）と、ソースから列挙した
+ *   全ヒントキー × ja/en の実文にも、イコール（「＝」と半角「=」の両方）を
+ *   含めない（解説文に半角イコールの正当な用途は無いので全面禁止で担保する）。
+ */
+describe('解説文の表記統一（イコール定義式の禁止）', () => {
+	const assistSource = readFileSync(
+		fileURLToPath(new URL('../../src/lib/assist.ts', import.meta.url)),
+		'utf8'
+	);
+
+	it('src/lib/assist.ts のどこにも「＝」が無い', () => {
+		expect(assistSource).not.toContain('＝');
+	});
+
+	it('全 intro（全 route id × ja/en）にイコール定義式が無い', () => {
+		const offenders: string[] = [];
+		for (const id of discoverRouteIds()) {
+			for (const locale of ['ja', 'en'] as const) {
+				const text = assistIntro(id, locale);
+				if (text.includes('＝') || text.includes('=')) offenders.push(`${locale}:${id}`);
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
+	it('全ヒント（ソースから列挙した全キー × ja/en）にイコール定義式が無い', () => {
+		// キー候補は書式（インデント等）に依存しない緩いパターンで拾い、
+		// 実際に assistHint が文を返すキーだけに絞る（候補の偽陽性の除去）。
+		// ただし候補パターン自体から外れたキーの取りこぼし（偽陰性）はこの
+		// 自己検証では検出できない。その保険として、キー数の下限を現行数に
+		// 固定する（キーを足すときは下限も上げる。削る変更ではここも見直す）。
+		const hintKeys = new Set<string>();
+		for (const m of assistSource.matchAll(/'([a-z0-9]+(?:[._-][a-z0-9]+)+)':/g)) {
+			if (assistHint(m[1], 'ja') !== '' || assistHint(m[1], 'en') !== '') {
+				hintKeys.add(m[1]);
+			}
+		}
+		expect(hintKeys.size).toBeGreaterThanOrEqual(34);
+		const offenders: string[] = [];
+		for (const key of hintKeys) {
+			for (const locale of ['ja', 'en'] as const) {
+				const text = assistHint(key, locale);
+				if (text.includes('＝') || text.includes('=')) offenders.push(`${locale}:${key}`);
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
+	it('スイッチ/ⓘ/セレクタのラベル類にもイコール定義式が無い', () => {
+		for (const locale of ['ja', 'en'] as const) {
+			expect(assistSwitchLabel(locale)).not.toContain('＝');
+			expect(assistSwitchLabel(locale)).not.toContain('=');
+			expect(assistAboutLabel(locale)).not.toContain('＝');
+			expect(assistAboutLabel(locale)).not.toContain('=');
+			expect(assistLangSelectorLabel(locale)).not.toContain('＝');
+			expect(assistLangSelectorLabel(locale)).not.toContain('=');
+			for (const target of LOCALES) {
+				expect(assistLangOptionTitle(target, locale)).not.toContain('＝');
+				expect(assistLangOptionTitle(target, locale)).not.toContain('=');
+			}
+		}
 	});
 });

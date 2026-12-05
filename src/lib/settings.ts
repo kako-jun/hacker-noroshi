@@ -17,7 +17,7 @@
 // 不変条件）。cookie が使えないブラウザ環境では書き込みが単に効かず、
 // 読み取りは既定値に落ちるだけで壊れない（その回かぎりの表示になる）。
 
-import type { Locale } from './i18n';
+import { isLocale, type Locale } from './i18n';
 
 export const SETTINGS_COOKIE = 'noroshi-settings';
 
@@ -50,8 +50,7 @@ export function detectAssistLang(acceptLanguage: string | null | undefined): Loc
 		const tag = part.split(';')[0].trim().toLowerCase();
 		if (!tag) continue;
 		const base = tag.split('-')[0];
-		if (base === 'ja') return 'ja';
-		if (base === 'en') return 'en';
+		if (isLocale(base)) return base;
 	}
 	return 'en';
 }
@@ -78,10 +77,9 @@ export function parseSettings(
 	if (!parsed || typeof parsed !== 'object') return fallback;
 	const obj = parsed as Record<string, unknown>;
 	return {
-		ui: obj.ui === 'ja' || obj.ui === 'en' ? obj.ui : fallback.ui,
+		ui: isLocale(obj.ui) ? obj.ui : fallback.ui,
 		assist: obj.assist === true,
-		assistLang:
-			obj.assistLang === 'ja' || obj.assistLang === 'en' ? obj.assistLang : fallback.assistLang
+		assistLang: isLocale(obj.assistLang) ? obj.assistLang : fallback.assistLang
 	};
 }
 
