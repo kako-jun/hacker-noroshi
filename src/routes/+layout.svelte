@@ -2,9 +2,18 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { label, localeToggleHref, tooltip } from '$lib/i18n';
+	import { assistLocaleToggleHref, label, localeToggleHref, tooltip } from '$lib/i18n';
 	import { startPwaUpdate } from '$lib/pwaRegister';
-	import { assistHint, assistIntro, assistSwitchLabel, assistAboutLabel, assistAboutUrl } from '$lib/assist';
+	import {
+		assistHint,
+		assistIntro,
+		assistLangToggleLabel,
+		assistLangToggleTitle,
+		assistSwitchLabel,
+		assistAboutLabel,
+		assistAboutUrl
+	} from '$lib/assist';
+	import { readClientSettings, writeSettingsCookie } from '$lib/settings';
 
 	let { data, children } = $props();
 
@@ -13,15 +22,16 @@
 
 	// 画面の解説（.assist-intro）は現在の route だけで決まる純関数なので、各ページにベタ書きせず
 	// ここで 1 箇所だけ描画する（doctrine #3 webbed UI 重複の解消・#143）。route id にキーが無ければ空。
-	let assistIntroText = $derived(assistIntro(page.route.id, data.locale));
+	// 解説文の言語は UI 言語（data.locale）と独立した data.assistLocale で引く（2026-12-05 の言語分離）。
+	let assistIntroText = $derived(assistIntro(page.route.id, data.assistLocale));
 	// メタ解説（言語/アシスト本体）。右下ドックの ⓘ＋スイッチの真上に描画する（#170 で最上部から移設）。本文は左揃え（#186）。
 	// カルマ文は実際に (123) が見えるログイン中だけ後段に足す（未ログインに存在しないコントロールを教えない・
 	// レビュー指摘）。intro があるページにだけ出すゲートは維持。intro は今や全ルートにあるので実質常時表示になる
 	// （意図通り）。.assist-meta は .assist-on ゲートで OFF 時は非表示。
 	let metaHintText = $derived(
 		assistIntroText
-			? assistHint('meta.controls', data.locale) +
-					(data.user ? ' ' + assistHint('meta.karma', data.locale) : '')
+			? assistHint('meta.controls', data.assistLocale) +
+					(data.user ? ' ' + assistHint('meta.karma', data.assistLocale) : '')
 			: ''
 	);
 
@@ -30,7 +40,16 @@
 	let assistOn = $state(data.assist);
 	function toggleAssist() {
 		assistOn = !assistOn;
-		document.cookie = `assist=${assistOn ? '1' : '0'}; path=/; max-age=${365 * 24 * 60 * 60}; samesite=lax`;
+		// settings cookie の assist サブキーだけを変えて書き戻す。マージ元は読込時の
+		// data でなくクリック時点の cookie を読み直す（別タブで変わった ui / assistLang を
+		// 古いタブのトグルが巻き戻さないため）。cookie が使えない環境では保存されない
+		// だけで、この場のトグルは state で成立する。
+		const current = readClientSettings({
+			ui: data.locale,
+			assist: data.assist,
+			assistLang: data.assistLocale
+		});
+		writeSettingsCookie({ ...current, assist: assistOn });
 	}
 	// ナビゲーションで cookie 由来の data.assist が変わったら追従する（別タブ等で cookie が変わった状態に
 	// 遷移後も古い初期値が残るのを防ぐ・レビュー指摘）。手動トグルは data.assist 不変なので上書きされない。
@@ -161,6 +180,8 @@
 	<!-- アシストモードのスイッチ（#140）。右下に固定・スクロール追従。青/ガラスで HN コアと分離。
 	     押すと即トグル（リロード無し）。aria-pressed で状態を支援技術へ伝える。
 	     左隣の ⓘ リンク（#160）は常設（assist ON/OFF どちらでも表示）で llll-ll の目的記事へ別タブで飛ぶ。
+	     ⓘ とスイッチの間には解説言語トグル（2026-12-05）を常設する。解説の言語だけを
+	     切り替え、右上のサイト言語とは連動しない。表示は切替先の言語名で読ませる。
 	     メタ解説（言語/アシスト本体/カルマ）は最上部でなく、この ⓘ＋スイッチの真上に出す（#170）。本文は左揃え（#186）。
 	     .assist-meta は .assist-on ゲートで OFF 時は非表示＝素の HN へ完全復元の不変条件を守る。 -->
 	<div class="assist-dock">
@@ -170,11 +191,11 @@
 		<div class="assist-dock-controls">
 			<a
 				class="assist-about"
-				href={assistAboutUrl(data.locale)}
+				href={assistAboutUrl(data.assistLocale)}
 				target="_blank"
 				rel="noopener noreferrer"
-				title={assistAboutLabel(data.locale)}
-				aria-label={assistAboutLabel(data.locale)}
+				title={assistAboutLabel(data.assistLocale)}
+				aria-label={assistAboutLabel(data.assistLocale)}
 			>
 				<!-- ⓘ インフォアイコン（円の中に i）。currentColor で白に追従。 -->
 				<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -183,17 +204,25 @@
 					<rect x="7.1" y="6.4" width="1.8" height="5.4" rx="0.9" fill="currentColor" />
 				</svg>
 			</a>
+			<a
+				class="assist-lang-toggle"
+				href={assistLocaleToggleHref(data.assistLocale, page.url.pathname, page.url.search)}
+				title={assistLangToggleTitle(data.assistLocale)}
+				aria-label={assistLangToggleTitle(data.assistLocale)}
+			>
+				{assistLangToggleLabel(data.assistLocale)}
+			</a>
 			<button
 				type="button"
 				class="assist-switch"
 				role="switch"
 				aria-checked={assistOn}
-				aria-label={assistSwitchLabel(data.locale)}
-				title={assistSwitchLabel(data.locale)}
+				aria-label={assistSwitchLabel(data.assistLocale)}
+				title={assistSwitchLabel(data.assistLocale)}
 				onclick={toggleAssist}
 			>
 				<span class="assist-switch-track"><span class="assist-switch-thumb"></span></span>
-				<span class="assist-switch-text">{assistSwitchLabel(data.locale)}</span>
+				<span class="assist-switch-text">{assistSwitchLabel(data.assistLocale)}</span>
 			</button>
 		</div>
 	</div>

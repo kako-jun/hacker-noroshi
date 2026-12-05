@@ -78,6 +78,8 @@
 	let canFlag = $derived(canFlagStory(user, story));
 	let showPollTag = $derived(shouldShowPollTag(story, forcePollTag));
 	let locale = $derived(normalizeLocale(page.data.locale as string | undefined));
+	// 解説文の言語は UI 言語と独立（2026-12-05）。ヒントだけ assistLocale で引く。
+	let assistLocale = $derived(normalizeLocale(page.data.assistLocale as string | undefined));
 
 	// 未ログインで vote/flag/hide を踏んだ際にログイン後に戻ってくる先（#116）。
 	// /login の safeNext で相対パス検証されるので、そのまま encode して渡せばよい。
@@ -250,7 +252,7 @@
 {#if assistFirst}
 	<div class="assist-hint-list">
 		{#each assistHintKeys as key (key)}
-			<div class="assist-hint">{assistHint(key, locale)}</div>
+			<div class="assist-hint">{assistHint(key, assistLocale)}</div>
 		{/each}
 	</div>
 {/if}

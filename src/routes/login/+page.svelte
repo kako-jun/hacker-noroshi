@@ -31,14 +31,14 @@
 			{l('username')}:
 			<input type="text" name="username" value={form?.loginUsername ?? ''} autocomplete="username" autocorrect="off" spellcheck="false" autocapitalize="off" autofocus />
 		</label>
-		<div class="assist-hint">{assistHint('login.username', data.locale)}</div>
+		<div class="assist-hint">{assistHint('login.username', data.assistLocale)}</div>
 		<label class="login-row">
 			{l('password')}:
 			<input type="password" name="password" autocomplete="current-password" />
 		</label>
-		<div class="assist-hint">{assistHint('login.password', data.locale)}</div>
+		<div class="assist-hint">{assistHint('login.password', data.assistLocale)}</div>
 		<button type="submit" title={tip('login')}>{l('login')}</button>
-		<div class="assist-hint">{assistHint('login.submit', data.locale)}</div>
+		<div class="assist-hint">{assistHint('login.submit', data.assistLocale)}</div>
 	</form>
 
 	<br /><br />
@@ -55,14 +55,14 @@
 			{l('username')}:
 			<input type="text" name="username" value={form?.signupUsername ?? ''} autocomplete="username" autocorrect="off" spellcheck="false" autocapitalize="off" />
 		</label>
-		<div class="assist-hint">{assistHint('signup.username', data.locale)}</div>
+		<div class="assist-hint">{assistHint('signup.username', data.assistLocale)}</div>
 		<label class="login-row">
 			{l('password')}:
 			<input type="password" name="password" autocomplete="new-password" />
 		</label>
-		<div class="assist-hint">{assistHint('signup.password', data.locale)}</div>
+		<div class="assist-hint">{assistHint('signup.password', data.assistLocale)}</div>
 		<button type="submit" title={tip('create account')}>{l('create account')}</button>
-		<div class="assist-hint">{assistHint('signup.submit', data.locale)}</div>
+		<div class="assist-hint">{assistHint('signup.submit', data.assistLocale)}</div>
 	</form>
 
 	<div class="form-note">

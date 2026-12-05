@@ -23,6 +23,7 @@
 		user: App.Locals['user'];
 		locale: Locale;
 		assist?: boolean;
+		assistLocale: Locale;
 	};
 	type StoryModeData = LayoutData & {
 		mode: 'story';
@@ -586,7 +587,7 @@
 		</div>
 		<div class="assist-hint-list">
 			{#each targetCommentHintKeys as key (key)}
-				<div class="assist-hint">{assistHint(key, data.locale)}</div>
+				<div class="assist-hint">{assistHint(key, data.assistLocale)}</div>
 			{/each}
 		</div>
 		{#if editingCommentId === comment.id}
@@ -773,7 +774,7 @@
 				{#if child.id === firstCommentId}
 					<div class="assist-hint-list">
 						{#each firstCommentHintKeys(child.id, isThreadOpen(data.parentStory.created_at), collapsed[child.id]) as key (key)}
-							<div class="assist-hint">{assistHint(key, data.locale)}</div>
+							<div class="assist-hint">{assistHint(key, data.assistLocale)}</div>
 						{/each}
 					</div>
 				{/if}
@@ -855,7 +856,7 @@
 		</div>
 		<div class="assist-hint-list">
 			{#each itemMetaHintKeys as key (key)}
-				<div class="assist-hint">{assistHint(key, data.locale)}</div>
+				<div class="assist-hint">{assistHint(key, data.assistLocale)}</div>
 			{/each}
 		</div>
 
@@ -1074,7 +1075,7 @@
 				{#if comment.id === firstCommentId}
 					<div class="assist-hint-list">
 						{#each firstCommentHintKeys(comment.id, isThreadOpen(data.story.created_at), collapsed[comment.id]) as key (key)}
-							<div class="assist-hint">{assistHint(key, data.locale)}</div>
+							<div class="assist-hint">{assistHint(key, data.assistLocale)}</div>
 						{/each}
 					</div>
 				{/if}

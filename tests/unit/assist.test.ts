@@ -316,22 +316,26 @@ describe('assist の新文言（#186）', () => {
 		expect(en.includes('comment count') || en.includes("'2 comments'")).toBe(true);
 	});
 
-	// TC-U5: meta.controls は短縮版。要点（ⓘ・オフで素の画面・右上の言語リンク）だけが残り、
+	// TC-U5: meta.controls は短縮版。要点（ⓘ・オフで素の画面・2つの言語設定の独立）だけが残り、
 	// 旧長文の固有句（ja「慣れたらオフにして、本家へデビューしましょう」/ en "graduate to the real thing"）は消えている。
+	// 2026-12-05 の言語分離以降は「右上＝サイトの言語、ドック＝解説の言語、互いに独立」を教える。
 	it('TC-U5: meta.controls は新短縮文の要点を持ち、旧長文の固有句を含まない', () => {
 		const ja = assistHint('meta.controls', 'ja');
 		expect(ja).toContain('ⓘ');
 		expect(ja).toContain('オフにすると');
 		expect(ja).toContain('本家と同じ画面');
-		expect(ja).toContain('右上の「English」');
+		expect(ja).toContain('サイトの表示言語は右上');
+		expect(ja).toContain('解説: English');
+		expect(ja).toContain('互いに影響しません');
 		expect(ja).not.toContain('慣れたらオフにして、本家へデビューしましょう');
 
 		const en = assistHint('meta.controls', 'en');
 		expect(en).toContain('ⓘ');
 		expect(en).toContain('Turn "Assist" off');
 		expect(en).toContain('guides disappear');
-		expect(en).toContain('「日本語」');
 		expect(en).toContain('top-right');
+		expect(en).toContain('Help: 日本語');
+		expect(en).toContain('independent');
 		expect(en).not.toContain('graduate to the real thing');
 	});
 

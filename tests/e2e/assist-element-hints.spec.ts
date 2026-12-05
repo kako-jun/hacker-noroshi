@@ -51,6 +51,7 @@ test.describe('assist element hints (#172): list row hint placement', () => {
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/newest');
+		await page.goto('/assist-locale?lang=ja&next=/newest');
 		await page.waitForLoadState('networkidle');
 		await turnAssistOn(page);
 
@@ -74,6 +75,7 @@ test.describe('assist element hints (#172): list row hint placement', () => {
 
 	test('一覧 先頭行・他人の投稿＋高カルマ: upvote/hide/comments/flag の4件がこの順に並ぶ', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		const title = `list hints flag ${Date.now()}`;
 		await submitStory(page, { title, text: 'body' });
@@ -98,6 +100,7 @@ test.describe('assist element hints (#172): list row hint placement', () => {
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		const title = `mapping unhide hint ${Date.now()}`;
 		await submitStory(page, { title, text: 'body' });
@@ -129,6 +132,7 @@ test.describe('assist element hints (#172): item-meta hint list', () => {
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		const title = `own post hints ${Date.now()}`;
 		await submitStory(page, { title, text: 'body' });
@@ -158,6 +162,7 @@ test.describe('assist element hints (#172): item-meta hint list', () => {
 
 	test('他人の投稿・高カルマ: upvote/hide/favorite/flag の4件（edit/delete は出ない）', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		const title = `overlap other post ${Date.now()}`;
 		await submitStory(page, { title, text: 'body' });
@@ -181,6 +186,7 @@ test.describe('assist element hints (#172): item-meta hint list', () => {
 
 	test('ゲスト（未ログイン）: item-meta 直後のヒント一覧は item.upvote の1件だけ', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/item/1');
+		await page.goto('/assist-locale?lang=ja&next=/item/1');
 		await page.waitForLoadState('networkidle');
 		await turnAssistOn(page);
 
@@ -191,6 +197,7 @@ test.describe('assist element hints (#172): item-meta hint list', () => {
 
 	test('編集窓超過（3時間前）: edit/delete ヒントが消え、upvote/hide/favorite は残る', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		const title = `edit window hint ${Date.now()}`;
 		await submitStory(page, { title, text: 'body' });
@@ -211,6 +218,7 @@ test.describe('assist element hints (#172): item-meta hint list', () => {
 
 	test('自分の投稿では karma が十分でも item.flag ヒントが決して出ない', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		const username = await signupNewUser(page);
 		updateUserKarma(username, 50);
 		const title = `own post high karma no flag ${Date.now()}`;
@@ -233,6 +241,7 @@ test.describe('assist element hints (#172): comment row hint list', () => {
 		// seed story id=8 (BBS) は 5段ネストのコメントツリー(id 15→16→17→18→19)を持つ。
 		// DFS 平坦化順の先頭は id=15 = firstCommentId。
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		await page.goto('/item/8');
 		await page.waitForLoadState('networkidle');
@@ -253,6 +262,7 @@ test.describe('assist element hints (#172): comment row hint list', () => {
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/item/8');
+		await page.goto('/assist-locale?lang=ja&next=/item/8');
 		await page.waitForLoadState('networkidle');
 		await turnAssistOn(page);
 
@@ -441,6 +451,7 @@ test.describe('assist element hints (#175): first comment collapse gates item.re
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		await page.goto('/item/8');
 		await page.waitForLoadState('networkidle');
@@ -458,6 +469,7 @@ test.describe('assist element hints (#175): first comment collapse gates item.re
 
 	test('畳んだ状態から再展開すると item.reply ヒントが復活する', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		await page.goto('/item/8');
 		await page.waitForLoadState('networkidle');
@@ -477,6 +489,7 @@ test.describe('assist element hints (#175): first comment collapse gates item.re
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/login');
+		await page.goto('/assist-locale?lang=ja&next=/login');
 		await signupNewUser(page);
 		await page.goto('/item/8');
 		await page.waitForLoadState('networkidle');

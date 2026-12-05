@@ -18,6 +18,7 @@ function storyTypeHint(page: Page) {
 async function gotoSubmitJa(page: Page): Promise<void> {
 	await signupNewUser(page);
 	await page.goto('/locale?lang=ja&next=/submit');
+	await page.goto('/assist-locale?lang=ja&next=/submit');
 	await page.waitForLoadState('networkidle');
 }
 

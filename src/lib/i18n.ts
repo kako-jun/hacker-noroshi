@@ -231,6 +231,12 @@ export function localeToggleHref(locale: Locale, pathname: string, search = ''):
 	return `/locale?lang=${alternateLocale(locale)}&next=${encodeURIComponent(next)}`;
 }
 
+/** 解説言語（右下ドック）だけを切り替えるリンク。UI 言語の切替とは独立（2026-12-05）。 */
+export function assistLocaleToggleHref(locale: Locale, pathname: string, search = ''): string {
+	const next = `${pathname}${search}`;
+	return `/assist-locale?lang=${alternateLocale(locale)}&next=${encodeURIComponent(next)}`;
+}
+
 // English UI label -> Japanese tooltip. Kept for English mode and for places
 // that still intentionally render HN-compatible English labels.
 export const TOOLTIP_JA = {

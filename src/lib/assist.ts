@@ -8,9 +8,20 @@
 
 import type { Locale } from './i18n';
 
-/** assist cookie（'1' でオン）を真偽に正規化する。既定はオフ。 */
-export function normalizeAssist(raw: string | null | undefined): boolean {
-	return raw === '1';
+/**
+ * 解説言語トグルの表示ラベル。現在の解説言語ではなく「切り替え先」で読ませる:
+ * 日本語で解説している間は英語への切替を '解説: English' と出し、英語解説の間は
+ * 'Help: 日本語' と出す（右上の UI 言語切替が切替先の言語名を出すのと同じ流儀）。
+ */
+export function assistLangToggleLabel(assistLocale: Locale): string {
+	return assistLocale === 'ja' ? '解説: English' : 'Help: 日本語';
+}
+
+/** 解説言語トグルの説明（ツールチップ/aria）。現在の解説言語で書く。 */
+export function assistLangToggleTitle(assistLocale: Locale): string {
+	return assistLocale === 'ja'
+		? '解説の言語を英語に切り替える（サイトの表示言語は変わりません）'
+		: 'Switch the guide language to Japanese (the site language stays as is)';
 }
 
 /** 画面ごとの「この画面は何か」解説。キーは SvelteKit の route id（`page.route.id`）。
@@ -144,12 +155,13 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'comment.flag': '通報（flag）＝規約違反を運営に知らせます。',
 		'comment.vouch': '復活（vouch）＝通報（flag）の蓄積で dead になったコメントを取り消し、また表示させます。',
 		// 右下ドック（ⓘ＋アシストスイッチ）の真上に左揃えで1回（#170 で最上部から移設）。
-		// ドックのものだけを短く説明する。言語切替は「表示言語は右上の〜」の1文だけ残し、
-		// カルマは meta.karma に分離し、ログイン中（= 実際に (123) が見える）ときだけ
-		// layout が後段に足す。左揃えなのは、右寄せの長文は読みにくく、短い文の並びを
-		// 自然な行頭で読ませるため（2026-12-04 UI改善）。
+		// ドックのものだけを短く説明する。言語については「右上＝サイトの言語、ドック＝
+		// 解説の言語、互いに独立」を1文で教える（2026-12-05 の言語分離）。カルマは
+		// meta.karma に分離し、ログイン中（= 実際に (123) が見える）ときだけ layout が
+		// 後段に足す。左揃えなのは、右寄せの長文は読みにくく、短い文の並びを自然な
+		// 行頭で読ませるため（2026-12-04 UI改善）。
 		'meta.controls':
-			'ⓘ はこのサイトの目的の説明へ。「アシスト」をオフにすると解説が消え、本家と同じ画面に戻ります。表示言語は右上の「English」で切り替えられます。',
+			'ⓘ はこのサイトの目的の説明へ。「アシスト」をオフにすると解説が消え、本家と同じ画面に戻ります。サイトの表示言語は右上、解説の言語はこのドックの「解説: English」で切り替えられ、互いに影響しません。',
 		'meta.karma': 'ヘッダの名前の右の (123) はカルマ（評価点）です。'
 	},
 	en: {
@@ -189,7 +201,7 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'comment.vouch':
 			'vouch reverses being marked dead from flags, making the comment visible again.',
 		'meta.controls':
-			'The ⓘ opens an explanation of what this site is for. Turn "Assist" off and the guides disappear, leaving the plain screen of the real Hacker News. Switch the display language with the 「日本語」 link at the top-right.',
+			'The ⓘ opens an explanation of what this site is for. Turn "Assist" off and the guides disappear, leaving the plain screen of the real Hacker News. The site language switches at the top-right; the guide language switches with "Help: 日本語" in this dock — the two are independent.',
 		'meta.karma': 'The number (123) next to your name in the header is your karma (reputation).'
 	}
 };

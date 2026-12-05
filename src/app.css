@@ -806,6 +806,30 @@ a:hover {
 	display: block;
 }
 
+/* 解説言語トグル（2026-12-05）。ⓘ とアシストスイッチの間に常設し、解説の言語だけを
+   切り替える（右上のサイト言語とは独立）。意匠はスイッチと対の青地・白枠・白文字の
+   ピルに揃え、表示は切替先の言語名（「解説: English」/「Help: 日本語」）。 */
+.assist-lang-toggle {
+	display: inline-flex;
+	align-items: center;
+	padding: 6px 10px;
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: 8.5pt;
+	font-weight: bold;
+	color: #ffffff;
+	background: linear-gradient(180deg, #2a3f9e 0%, #141d54 100%);
+	border: 2px solid #ffffff;
+	border-radius: 999px;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+	cursor: pointer;
+	text-decoration: none;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+.assist-lang-toggle:hover {
+	background: linear-gradient(180deg, #344cb8 0%, #1a256b 100%);
+}
+
 /* 常設スイッチ。位置はドックが持つ（fixed でスクロール追従）。見た目だけ維持。 */
 .assist-switch {
 	display: inline-flex;
