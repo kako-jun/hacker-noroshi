@@ -28,7 +28,7 @@
 			<tbody>
 				<tr>
 					<td>{l('title')}</td>
-					<td><input type="text" name="title" value={form?.title ?? ''} maxlength="80" size="50" /><div class="assist-hint">{assistHint('submit.title', data.locale)}</div></td>
+					<td><input type="text" name="title" value={form?.title ?? ''} maxlength="80" size="50" /><div class="assist-hint">{assistHint('submit.title', data.assistLocale)}</div></td>
 				</tr>
 				<tr>
 					<td>{l('story-type')}</td>
@@ -38,23 +38,23 @@
 								<option value={option.id} selected={(form?.storyType ?? 'story') === option.id}>{l(option.labelKey)}</option>
 							{/each}
 						</select>
-						<div class="assist-hint">{assistHint('submit.story-type', data.locale)}</div>
+						<div class="assist-hint">{assistHint('submit.story-type', data.assistLocale)}</div>
 					</td>
 				</tr>
 				<tr>
 					<td>{l('url')}</td>
-					<td><input type="url" name="url" value={form?.url ?? ''} size="50" /><div class="assist-hint">{assistHint('submit.url', data.locale)}</div></td>
+					<td><input type="url" name="url" value={form?.url ?? ''} size="50" /><div class="assist-hint">{assistHint('submit.url', data.assistLocale)}</div></td>
 				</tr>
 				<tr>
 					<td colspan="2" style="text-align: center; padding: 10px 0; font-size: 9pt; color: #828282;">{l('or')}</td>
 				</tr>
 				<tr>
 					<td>{l('text')}</td>
-					<td><textarea name="text" rows="4" cols="49">{form?.text ?? ''}</textarea><div class="assist-hint">{assistHint('submit.text', data.locale)}</div></td>
+					<td><textarea name="text" rows="4" cols="49">{form?.text ?? ''}</textarea><div class="assist-hint">{assistHint('submit.text', data.assistLocale)}</div></td>
 				</tr>
 				<tr>
 					<td></td>
-					<td><button type="submit" title={tip('submit')}>{l('submit')}</button><div class="assist-hint">{assistHint('submit.submit', data.locale)}</div></td>
+					<td><button type="submit" title={tip('submit')}>{l('submit')}</button><div class="assist-hint">{assistHint('submit.submit', data.assistLocale)}</div></td>
 				</tr>
 			</tbody>
 		</table>

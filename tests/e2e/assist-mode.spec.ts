@@ -75,6 +75,7 @@ test.describe('assist mode', () => {
 
 	test('日本語ロケールではオン時に日本語の解説が出る', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/');
+		await page.goto('/assist-locale?lang=ja&next=/');
 		await page.waitForLoadState('networkidle');
 		// hydration 後にトグルが効くよう、押す前にスイッチの初期状態を待つ。
 		const sw = page.locator('.assist-switch');
@@ -89,6 +90,7 @@ test.describe('assist mode', () => {
 		// #143: intro を各ページにベタ書きせず +layout.svelte で route id 引きに集約した。
 		// /search は専用の描画コードを足していないのに、辞書キーがあるだけで解説が出る。
 		await page.goto('/locale?lang=ja&next=/search');
+		await page.goto('/assist-locale?lang=ja&next=/search');
 		await page.waitForLoadState('networkidle');
 		const sw = page.locator('.assist-switch');
 		await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -102,6 +104,7 @@ test.describe('assist mode', () => {
 		// 回帰防止: 以前は story.controls を絶対 rank===1 で出していたため、rank を渡さない /search では
 		// 永久に出なかった。描画 index（assistFirst=i===0）に直したので検索結果の先頭行にも出る。
 		await page.goto('/locale?lang=ja&next=' + encodeURIComponent('/search?q=HN'));
+		await page.goto('/assist-locale?lang=ja&next=' + encodeURIComponent('/search?q=HN'));
 		await page.waitForLoadState('networkidle');
 		const sw = page.locator('.assist-switch');
 		await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -114,6 +117,7 @@ test.describe('assist mode', () => {
 
 	test('ユーザーページでカルマの解説（karma 教育）が出る', async ({ page }) => {
 		await page.goto('/locale?lang=ja&next=/');
+		await page.goto('/assist-locale?lang=ja&next=/');
 		await page.waitForLoadState('networkidle');
 		// 一覧の投稿者リンクから実在ユーザーの profile へ（locale cookie は ja のまま引き継がれる）。
 		const authorHref = await page
@@ -167,6 +171,7 @@ test.describe('assist mode', () => {
 
 		// ja に切り替えるとページ遷移するので locator を取り直して href を厳密一致で確認。
 		await page.goto('/locale?lang=ja&next=/');
+		await page.goto('/assist-locale?lang=ja&next=/');
 		await page.waitForLoadState('networkidle');
 		const aboutJa = page.locator('.assist-about');
 		await expect(aboutJa).toHaveAttribute('href', 'https://llll-ll.com/ja/posts/hacker-noroshi/');
@@ -193,6 +198,7 @@ test.describe('assist mode', () => {
 		page
 	}) => {
 		await page.goto('/locale?lang=ja&next=/newest');
+		await page.goto('/assist-locale?lang=ja&next=/newest');
 		await page.waitForLoadState('networkidle');
 		const sw = page.locator('.assist-switch');
 		await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -220,6 +226,7 @@ test.describe('assist mode', () => {
 		// #170: メタ解説は最上部 .assist-hint から右下ドックへ移設し、ⓘ＋スイッチ（.assist-dock-controls）の
 		// 真上に積む（ドックは右下固定）。実レイアウトの bounding box で「メタが上」を保証する（CSS の縦積み順の回帰防止）。
 		await page.goto('/locale?lang=ja&next=/newest');
+		await page.goto('/assist-locale?lang=ja&next=/newest');
 		await page.waitForLoadState('networkidle');
 		const sw = page.locator('.assist-switch');
 		await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -267,6 +274,7 @@ test.describe('assist mode', () => {
 
 		test('.assist-meta の矩形は背後のクリックを奪わない', async ({ page }) => {
 			await page.goto('/locale?lang=ja&next=/newest');
+			await page.goto('/assist-locale?lang=ja&next=/newest');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -282,6 +290,7 @@ test.describe('assist mode', () => {
 
 		test('.assist-dock-controls は引き続きクリック可能（ⓘ/スイッチの回帰ガード）', async ({ page }) => {
 			await page.goto('/locale?lang=ja&next=/newest');
+			await page.goto('/assist-locale?lang=ja&next=/newest');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -306,6 +315,7 @@ test.describe('assist mode', () => {
 
 		test('.assist-meta と .assist-dock-controls の間の gap もクリックを奪わない', async ({ page }) => {
 			await page.goto('/locale?lang=ja&next=/newest');
+			await page.goto('/assist-locale?lang=ja&next=/newest');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -331,6 +341,7 @@ test.describe('assist mode', () => {
 
 		test('assist OFF でも同座標のクリックは奪われない', async ({ page }) => {
 			await page.goto('/locale?lang=ja&next=/newest');
+			await page.goto('/assist-locale?lang=ja&next=/newest');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -354,6 +365,7 @@ test.describe('assist mode', () => {
 
 		test('ON→OFF→ON を往復しても当たり判定が保たれる（状態遷移）', async ({ page }) => {
 			await page.goto('/locale?lang=ja&next=/newest');
+			await page.goto('/assist-locale?lang=ja&next=/newest');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -387,6 +399,7 @@ test.describe('assist mode', () => {
 
 			await page.setViewportSize({ width: 375, height: 667 });
 			await page.goto('/locale?lang=ja&next=/newest');
+			await page.goto('/assist-locale?lang=ja&next=/newest');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -419,6 +432,7 @@ test.describe('assist mode', () => {
 			// 重ならなくなったら「重なっていない」という分かりやすい理由でここが失敗する（silent skip はしない）。
 			await page.setViewportSize({ width: 375, height: 667 });
 			await page.goto('/locale?lang=ja&next=/item/7');
+			await page.goto('/assist-locale?lang=ja&next=/item/7');
 			await page.waitForLoadState('networkidle');
 			const sw = page.locator('.assist-switch');
 			await expect(sw).toHaveAttribute('aria-checked', 'false');

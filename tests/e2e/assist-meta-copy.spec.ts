@@ -25,19 +25,26 @@ async function turnAssistOn(page: Page): Promise<void> {
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 }
 
+// en 系テストは「ブラウザ言語が英語なら解説の既定も英語」に依存するため、
+// 既定デバイスのロケールに暗黙依存せず en-US を明示する（2026-12-05 レビュー指摘）。
+// ja 系テストは /locale と /assist-locale で言語を明示的に設定するので影響しない。
+test.use({ locale: 'en-US' });
+
 test.describe('.assist-meta の文言と配置 (#186)', () => {
 	test('TC-E5: ログイン済み＋アシストONで .assist-meta が (123) と「カルマ」を含む (ja)', async ({
 		page
 	}) => {
 		await signupNewUser(page);
 		await page.goto('/locale?lang=ja&next=/');
+		await page.goto('/assist-locale?lang=ja&next=/');
 		await page.waitForLoadState('networkidle');
 		await turnAssistOn(page);
 
 		const meta = page.locator('.assist-meta');
 		await expect(meta).toBeVisible();
-		// meta.controls の新短縮文（右上の「English」への言及）も同じ箱に出ている。
-		await expect(meta).toContainText('右上の「English」');
+		// meta.controls の新短縮文（右上: サイトの言語・ドック: 解説の言語、という独立の言及）も同じ箱に出ている。
+		await expect(meta).toContainText('サイトの表示言語は右上');
+		await expect(meta).toContainText('互いに影響しません');
 		// ログイン中だけ末尾に足される meta.karma。
 		await expect(meta).toContainText('(123)');
 		await expect(meta).toContainText('カルマ');
@@ -53,7 +60,8 @@ test.describe('.assist-meta の文言と配置 (#186)', () => {
 
 		const meta = page.locator('.assist-meta');
 		await expect(meta).toBeVisible();
-		await expect(meta).toContainText('「日本語」');
+		await expect(meta).toContainText('list of language names');
+		await expect(meta).toContainText('independent');
 		await expect(meta).toContainText('(123)');
 		await expect(meta).toContainText('karma');
 	});
@@ -75,6 +83,7 @@ test.describe('.assist-meta の文言と配置 (#186)', () => {
 		}) => {
 			await page.setViewportSize({ width, height: 667 });
 			await page.goto('/locale?lang=ja&next=/');
+			await page.goto('/assist-locale?lang=ja&next=/');
 			await page.waitForLoadState('networkidle');
 			await turnAssistOn(page);
 
@@ -101,6 +110,7 @@ test.describe('.assist-meta の文言と配置 (#186)', () => {
 		page.on('pageerror', (e) => errors.push(String(e)));
 
 		await page.goto('/locale?lang=ja&next=/');
+		await page.goto('/assist-locale?lang=ja&next=/');
 		await page.waitForLoadState('networkidle');
 		await turnAssistOn(page);
 		await expect(page.locator('.assist-meta')).toBeVisible();

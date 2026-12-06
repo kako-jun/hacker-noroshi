@@ -43,24 +43,6 @@ a:hover {
 		width: 100%;
 	}
 
-	/* Allow header contents to wrap onto a second line on narrow viewports.
-	   On HN, the nav (new | past | comments | ...) wraps below the site name
-	   when there isn't room. We mirror that behaviour. */
-	.hn-header {
-		flex-wrap: wrap;
-	}
-
-	.hn-header-left {
-		/* ロゴと titlenav は横並びのまま（折り返さない）。折り返しは titlenav 内部で起こし、
-		   nav がロゴの右側に留まるようにする（#144）。 */
-		flex-wrap: nowrap;
-		flex: 1 1 auto;
-	}
-
-	.hn-header-nav {
-		flex-wrap: wrap;
-	}
-
 	/* Forms: shrink fixed-width inputs/textareas on narrow viewports
 	   so the page doesn't horizontally overflow. HN itself uses default
 	   browser-sized inputs which naturally fit within mobile widths. */
@@ -260,6 +242,120 @@ a:hover {
 
 .hn-header-right a {
 	color: #000000;
+}
+
+/* スマホ幅ではヘッダを1行に収める（2026-12-06、kako の指摘）。以前は HN の自然な
+   折り返しに倣い nav を2行目に落としていた（旧 @media 内の flex-wrap: wrap）が、
+   ヘッダが縦に伸びて見栄えが悪いため、項目は減らさず文字と間隔を詰めて1行に収める。
+   ページ名表示（.hn-header-pagename）は表示専用のラベルなので、この幅では
+   全ページで省略する（メニュー項目そのものの削減ではない）。nav 項目ページでは
+   現在ページの太字と重複し、それ以外のページでもページ名は本文側で分かる。
+   デスクトップ幅では従来どおり表示する。
+   基本ルールと同 specificity のため、勝たせるには基本スタイルより後ろに置く必要がある。 */
+@media (max-width: 750px) {
+	.hn-header {
+		flex-wrap: nowrap;
+		gap: 2px;
+	}
+
+	.hn-header a {
+		font-size: 8pt;
+	}
+
+	.hn-header-left {
+		flex-wrap: nowrap;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.hn-header-titlenav {
+		flex-wrap: nowrap;
+	}
+
+	.hn-header-left .hn-header-site-name {
+		margin-right: 2px;
+	}
+
+	.hn-header-nav {
+		flex-wrap: nowrap;
+	}
+
+	.hn-header-nav a,
+	.hn-header-right {
+		white-space: nowrap;
+	}
+
+	.hn-header-nav .nav-separator {
+		margin: 0 1px;
+	}
+
+	.hn-header-pagename {
+		display: none;
+	}
+
+	.hn-header-right {
+		margin-left: 4px;
+	}
+
+	/* ログイン時は右側が長いので、表示専用のカルマを省略し、ユーザー名は
+	   末尾を省略記号で詰める（リンク自体は残す。カルマはプロフィールで見られる）。 */
+	.hn-header-karma {
+		display: none;
+	}
+
+	.hn-header-right .hn-header-user {
+		display: inline-block;
+		max-width: 3.5em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		vertical-align: bottom;
+	}
+}
+
+/* さらに狭い幅（360px 級）では、もう一段だけ文字とロゴを詰めて1行を保つ。 */
+@media (max-width: 400px) {
+	.hn-header {
+		gap: 0;
+	}
+
+	.hn-header a {
+		font-size: 7pt;
+	}
+
+	.hn-header-logo {
+		width: 18px;
+		height: 18px;
+		margin-right: 2px;
+	}
+
+	.hn-header-logo img {
+		width: 16px;
+		height: 16px;
+	}
+
+	.hn-header-nav .nav-separator {
+		margin: 0;
+	}
+
+	.hn-header-right {
+		margin-left: 2px;
+	}
+}
+
+/* ログイン時・最長（15字）ユーザー名では、文字を詰めても nav と右ブロックが
+   重なる幅があるため、その範囲ではログイン時に限りサイト名テキストを省略して
+   1行を守る（2026-12-06、kako の決定）。アイコン（ロゴ画像）は残すので、
+   サイト名が無くてもサイトは判別できる。未ログイン時と広い幅では従来どおり
+   サイト名を表示する。
+   範囲の根拠（サンドボックスフォント実測）: 重なりは 390/360px だけでなく、
+   401px で一段戻る（7pt→8pt・ロゴ拡大）影響で日本語 UI は 460px まで、
+   英語 UI は 414px まで続く。日本語 UI が収まる 480px を上限とし、
+   実フォントとの差に対する余裕を持たせて ≤480px とした。 */
+@media (max-width: 480px) {
+	.hn-header.logged-in .hn-header-site-name {
+		display: none;
+	}
 }
 
 /* Story list */
@@ -804,6 +900,42 @@ a:hover {
 }
 .assist-about svg {
 	display: block;
+}
+
+/* 解説言語セレクタ（2026-12-05 追加、2026-12-06 作り直し）。ⓘ とアシストスイッチの
+   間に常設し、解説の言語だけを切り替える（右上のサイト言語とは独立）。
+   外側の箱はスイッチと対の青地・白枠・白文字のピルに揃え（ドックの意匠）、中身は
+   ヘッダの流儀で言語名を「|」区切りのリンク列として全部並べる。現在の言語は
+   リンクではなく太字の span で示す（ヘッダ nav の現在ページ＝太字と同じ流儀）ので、
+   「今の言語か切替先か」の紛らわしさが無い。言語が増えたら LOCALES に足すだけで
+   列が伸びる。単独トグル（切替先だけを出すピル）は廃止した。 */
+.assist-lang-select {
+	display: inline-flex;
+	align-items: center;
+	padding: 6px 10px;
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: 8.5pt;
+	color: #ffffff;
+	background: linear-gradient(180deg, #2a3f9e 0%, #141d54 100%);
+	border: 2px solid #ffffff;
+	border-radius: 999px;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+.assist-lang-select .assist-lang-link {
+	color: #ffffff;
+	text-decoration: none;
+}
+.assist-lang-select .assist-lang-link:hover {
+	text-decoration: underline;
+}
+.assist-lang-select .assist-lang-current {
+	font-weight: bold;
+}
+.assist-lang-select .assist-lang-sep {
+	margin: 0 4px;
+	opacity: 0.7;
 }
 
 /* 常設スイッチ。位置はドックが持つ（fixed でスクロール追従）。見た目だけ維持。 */

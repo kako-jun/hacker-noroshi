@@ -6,41 +6,62 @@
 //
 // HN 橙は使わず青系のアシスト色で、HN コア UI と視覚的に分離する（描画は app.css の .assist-* ）。
 
-import type { Locale } from './i18n';
+import { localeName, type Locale } from './i18n';
 
-/** assist cookie（'1' でオン）を真偽に正規化する。既定はオフ。 */
-export function normalizeAssist(raw: string | null | undefined): boolean {
-	return raw === '1';
+/**
+ * 解説言語セレクタのグループラベル（aria-label）。セレクタは対応言語の名前を
+ * 全部並べ、現在の言語はリンクでなく太字で示す（ヘッダ nav の現在ページ表示と
+ * 同じ流儀）。単独トグルは「今の言語か切替先か」が紛らわしいため廃止した
+ * （2026-12-06、kako の指摘）。言語名そのものは i18n.ts の LOCALE_NAMES が正本。
+ */
+const ASSIST_LANG_SELECTOR_LABEL: Record<Locale, string> = {
+	ja: '解説の言語',
+	en: 'Guide language'
+};
+
+export function assistLangSelectorLabel(assistLocale: Locale): string {
+	return ASSIST_LANG_SELECTOR_LABEL[assistLocale];
+}
+
+/** 解説言語セレクタで「他の言語」リンクに付ける説明（ツールチップ）。現在の解説言語で書く。 */
+const ASSIST_LANG_OPTION_TITLE: Record<Locale, (targetName: string) => string> = {
+	ja: (targetName) =>
+		`解説の言語を「${targetName}」に切り替える（サイトの表示言語は変わりません）`,
+	en: (targetName) => `Switch the guide language to ${targetName} (the site language stays as is)`
+};
+
+export function assistLangOptionTitle(target: Locale, assistLocale: Locale): string {
+	return ASSIST_LANG_OPTION_TITLE[assistLocale](localeName(target));
 }
 
 /** 画面ごとの「この画面は何か」解説。キーは SvelteKit の route id（`page.route.id`）。
  *  描画は +layout.svelte が現在の route id でここを 1 箇所だけ引く（個別ページにベタ書きしない）。 */
 const ASSIST_INTRO: Record<Locale, Record<string, string>> = {
 	ja: {
-		// 日本語ラベルを先に出し、本家 Hacker News（英語）の用語を括弧で教える＝見ている語と一致しつつ、
+		// 日本語ラベルを先に出し、本家 Hacker News（英語）の用語を括弧で教える: 見ている語と一致しつつ、
 		// いずれ英語の本家でデビューするための練習になる（#140）。
 		// 頭の intro は「この画面は◯◯（HN語）」程度の短い1〜2文に留め、詳細は対象 UI 脇のヒントに任せる（#170）。
 		'/': 'ここは「ハッカーのろし」。本家 Hacker News（英語）でデビューするための練習場です。新着（new）・質問（Ask）・作ったもの（Show）を眺めてみましょう。',
 		'/submit': '投稿ページです。タイトルと、リンク（URL）か本文（text）のどちらかを入れて送信します。',
-		'/ask': '質問（本家 Hacker News では「Ask」）＝コミュニティへの質問・相談が集まる場所です。',
-		'/show': '作ったもの（本家 Hacker News では「Show」）＝自作のツールやサービスを見せる場所です。',
-		'/showhn': '作ったもの（本家 Hacker News では「Show HN」）＝自作物の投稿だけを集めた一覧です。',
-		'/newest': '新着（本家 Hacker News では「new」）＝投稿されたばかりのストーリーが新しい順に並びます。',
-		'/asknew': '新着の質問（本家 Hacker News では「Ask」の新着）＝質問のうち、投稿されたばかりのものが並びます。',
-		'/shownew': '新着の作ったもの（本家 Hacker News では「Show」の新着）＝自作物のうち、投稿されたばかりのものが並びます。',
-		'/front': '過去（本家 Hacker News では「past」）＝指定した日付に上位だったストーリーを振り返れます。日付は上のリンクで前後に動かせます。',
-		'/best': 'ベスト（本家 Hacker News では「best」）＝直近で特に高得点だったストーリーが並びます。',
-		'/active': 'アクティブ（本家 Hacker News では「active」）＝いま議論が活発な（コメントの多い）ストーリーが並びます。',
-		'/newcomments': '新着コメント（本家 Hacker News では「comments」）＝サイト全体の最新コメントが新しい順に流れます。',
-		'/bestcomments': 'ベストコメント（本家 Hacker News では「bestcomments」）＝高く評価されたコメントが並びます。',
-		'/noobstories': '新規ユーザーの投稿（本家 Hacker News では「noobstories」）＝登録まもないユーザーのストーリーが並びます。',
-		'/noobcomments': '新規ユーザーのコメント（本家 Hacker News では「noobcomments」）＝登録まもないユーザーのコメントが並びます。',
-		'/highlights': 'ハイライト（本家 Hacker News では「highlights」）＝特に注目されたコメントを集めたページです。',
-		'/polls': '投票（本家 Hacker News では「polls」）＝アンケート（poll）の一覧です。',
+		'/ask': '質問（本家 Hacker News では「Ask」）：コミュニティへの質問・相談が集まる場所です。',
+		'/show': '作ったもの（本家 Hacker News では「Show」）：自作のツールやサービスを見せる場所です。',
+		'/showhn': '作ったもの（本家 Hacker News では「Show HN」）：自作物の投稿だけを集めた一覧です。',
+		'/newest': '新着（本家 Hacker News では「new」）：投稿されたばかりのストーリーが新しい順に並びます。',
+		'/asknew': '新着の質問（本家 Hacker News では「Ask」の新着）：質問のうち、投稿されたばかりのものが並びます。',
+		'/shownew': '新着の作ったもの（本家 Hacker News では「Show」の新着）：自作物のうち、投稿されたばかりのものが並びます。',
+		'/front': '過去（本家 Hacker News では「past」）：指定した日付に上位だったストーリーを振り返れます。日付はページ上部のリンクで前後に動かせます。',
+		'/best': 'ベスト（本家 Hacker News では「best」）：直近で特に高得点だったストーリーが並びます。',
+		'/active': 'アクティブ（本家 Hacker News では「active」）：いま議論が活発な（コメントの多い）ストーリーが並びます。',
+		'/newcomments': '新着コメント（本家 Hacker News では「comments」）：サイト全体の最新コメントが新しい順に流れます。',
+		'/bestcomments': 'ベストコメント（本家 Hacker News では「bestcomments」）：高く評価されたコメントが並びます。',
+		'/noobstories': '新規ユーザーの投稿（本家 Hacker News では「noobstories」）：登録まもないユーザーのストーリーが並びます。',
+		'/noobcomments': '新規ユーザーのコメント（本家 Hacker News では「noobcomments」）：登録まもないユーザーのコメントが並びます。',
+		'/highlights': 'ハイライト（本家 Hacker News では「highlights」）：特に注目されたコメントを集めたページです。',
+		'/polls': '投票（本家 Hacker News では「polls」）：アンケート（poll）の一覧です。',
 		'/newpoll': 'アンケート（本家 Hacker News では「poll」）を作るページです。質問のタイトルと選択肢を入力して送信します。',
-		'/leaders': 'ランキング（本家 Hacker News では「leaders」）＝カルマ（karma）の高いユーザーが並びます。',
-		'/lists': '一覧（本家 Hacker News では「lists」）＝さまざまな切り口の一覧ページへのリンク集です。',
-		'/from': 'ドメイン別（本家 Hacker News では「from」）＝特定のドメインからの投稿だけを集めたページです。',
+		'/leaders': 'ランキング（本家 Hacker News では「leaders」）：カルマ（karma）の高いユーザーが並びます。',
+		'/lists': '一覧（本家 Hacker News では「lists」）：さまざまな切り口の一覧ページへのリンク集です。',
+		'/from': 'ドメイン別（本家 Hacker News では「from」）：特定のドメインからの投稿だけを集めたページです。',
 		'/item/[id]': 'ストーリー（投稿）の詳細ページです。本文・投票・コメント（comments）がここに集まります。',
 		'/comment/[id]': 'コメントの個別ページです。このコメント1件を単独で表示しています。文脈（context）や親（parent）から前後をたどれます。',
 		'/login': 'ログインと新規登録のページです。投稿・投票・コメントにはアカウントが必要です。',
@@ -51,10 +72,10 @@ const ASSIST_INTRO: Record<Locale, Record<string, string>> = {
 		'/user/[id]/favorites': 'このユーザーのお気に入り（favorites）一覧です。',
 		'/user/[id]/hidden': 'あなたが非表示（hidden）にしたストーリーの一覧です。自分だけが見られます。',
 		'/search': '検索ページです。ストーリー（投稿）とコメントをキーワードで横断して探せます。種別メニューで All／Stories／Comments に絞り込めます。',
-		'/faq': 'FAQ（よくある質問）＝ハッカーのろしと本家 Hacker News の使い方をまとめたページです。',
-		'/guidelines': 'ガイドライン（本家 Hacker News では「guidelines」）＝投稿・コメントの心得をまとめたページです。',
-		'/api-docs': 'API＝外部のプログラムから投稿やコメントを取得するための、公開 API の解説ページです。',
-		'/noprocrast': 'noprocrast（やりすぎ防止）＝一定時間で利用を区切る、本家 Hacker News 由来の設定の説明ページです。',
+		'/faq': 'FAQ（よくある質問）：ハッカーのろしと本家 Hacker News の使い方をまとめたページです。',
+		'/guidelines': 'ガイドライン（本家 Hacker News では「guidelines」）：投稿・コメントの心得をまとめたページです。',
+		'/api-docs': 'API：外部のプログラムから投稿やコメントを取得するための、公開 API の解説ページです。',
+		'/noprocrast': 'noprocrast（やりすぎ防止）：一定時間で利用を区切る、本家 Hacker News 由来の設定の説明ページです。',
 		'/admin/ipban': '管理者用：IP BAN（アクセス禁止）を管理するページです。',
 		'/ipban': 'あなたの IP がアクセス禁止（IP BAN）になっていないか確認するページです。されていれば、その場で解除を申請できます。'
 	},
@@ -67,7 +88,7 @@ const ASSIST_INTRO: Record<Locale, Record<string, string>> = {
 		'/newest': 'New — stories listed newest first.',
 		'/asknew': 'Ask (new) — the newest Ask posts, latest first.',
 		'/shownew': 'Show (new) — the newest Show posts, latest first.',
-		'/front': 'Front page archive — which stories were on top for a given date. Step the date with the links above.',
+		'/front': 'Front page archive — which stories were on top for a given date. Step the date with the links at the top of the page.',
 		'/best': 'Best — the highest-scoring stories from recently.',
 		'/active': 'Active — stories with the most active discussion right now.',
 		'/newcomments': 'New Comments — the latest comments across the whole site.',
@@ -122,34 +143,35 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		// （.assist-hint-float、app.css）。画面の和名ラベルに「和名（英語）」で併記し、UI の語とアシストの語を
 		// 一致させる（#170 の方針を継承）。downvote 無しルール等、個別ボタンに紐付かない余談は削った。
 		'story.upvote': '▲ は upvote（投票）。良いと思った投稿を押し上げます。',
-		'story.hide': '非表示（hide）＝この投稿を自分の一覧から消します。',
-		'story.un-hide': '非表示解除（un-hide）＝この一覧に戻し、通常の投稿として再表示します。',
-		'story.flag': '通報（flag）＝規約違反を運営に知らせます。',
+		'story.hide': '非表示（hide）：この投稿を自分の一覧から消します。',
+		'story.un-hide': '非表示解除（un-hide）：この一覧に戻し、通常の投稿として再表示します。',
+		'story.flag': '通報（flag）：規約違反を運営に知らせます。',
 		'story.comments': '「2コメント」のような件数リンクから議論（コメント）に入れます。',
 		// /item のストーリー操作行・コメント行。旧「item.controls」1段落を同じく要素単位に分割（#172）。
 		// upvote は本体▲ボタン直下、favorite/hide/flag/edit/delete は item-meta 行の各リンク直下、
 		// comment-toggle/reply は連呼を避けるため最初のコメント行にだけ1回出す。
 		'item.upvote': '▲ は upvote（投票）。良いと思った投稿を押し上げます。',
-		'item.favorite': 'お気に入り（favorite）＝あなたのプロフィールの favorites に登録します。',
-		'item.hide': '非表示（hide）＝この投稿を一覧から隠します。',
-		'item.flag': '通報（flag）＝規約違反を運営に知らせます。',
-		'item.edit': '編集（edit）＝投稿から2時間だけ内容を書き換えられます（本家 HN と同じ編集期限）。',
-		'item.delete': '削除（delete）＝本文が [deleted] に置き換わります（取り消せません）。',
+		'item.favorite': 'お気に入り（favorite）：あなたのプロフィールの favorites に登録します。',
+		'item.hide': '非表示（hide）：この投稿を一覧から隠します。',
+		'item.flag': '通報（flag）：規約違反を運営に知らせます。',
+		'item.edit': '編集（edit）：投稿から2時間だけ内容を書き換えられます（本家 HN と同じ編集期限）。',
+		'item.delete': '削除（delete）：本文が [deleted] に置き換わります（取り消せません）。',
 		'item.comment-toggle': '[–] でこのコメントの返信をたたみ、[+] で開き直せます。',
-		'item.reply': '返信（reply）＝このコメントに返信します。',
+		'item.reply': '返信（reply）：このコメントに返信します。',
 		// #175: /comment/[id]（コメント単独表示）のアクション行（upvote/edit/flag/vouch）用。
 		// item.* と同じトーンだが、対象が「投稿」ではなく「コメント」であることに合わせて文言を書き分ける。
 		'comment.upvote': '▲ は upvote（投票）。良いと思ったコメントを押し上げます。',
-		'comment.edit': '編集（edit）＝コメントから2時間だけ内容を書き換えられます（本家 HN と同じ編集期限）。',
-		'comment.flag': '通報（flag）＝規約違反を運営に知らせます。',
-		'comment.vouch': '復活（vouch）＝通報（flag）の蓄積で dead になったコメントを取り消し、また表示させます。',
+		'comment.edit': '編集（edit）：コメントから2時間だけ内容を書き換えられます（本家 HN と同じ編集期限）。',
+		'comment.flag': '通報（flag）：規約違反を運営に知らせます。',
+		'comment.vouch': '復活（vouch）：通報（flag）の蓄積で dead になったコメントを取り消し、また表示させます。',
 		// 右下ドック（ⓘ＋アシストスイッチ）の真上に左揃えで1回（#170 で最上部から移設）。
-		// ドックのものだけを短く説明する。言語切替は「表示言語は右上の〜」の1文だけ残し、
-		// カルマは meta.karma に分離し、ログイン中（= 実際に (123) が見える）ときだけ
-		// layout が後段に足す。左揃えなのは、右寄せの長文は読みにくく、短い文の並びを
-		// 自然な行頭で読ませるため（2026-12-04 UI改善）。
+		// ドックのものだけを短く説明する。言語については「右上はサイトの言語、ドックは
+		// 解説の言語、互いに独立」を1文で教える（2026-12-05 の言語分離）。カルマは
+		// meta.karma に分離し、ログイン中（= 実際に (123) が見える）ときだけ layout が
+		// 後段に足す。左揃えなのは、右寄せの長文は読みにくく、短い文の並びを自然な
+		// 行頭で読ませるため（2026-12-04 UI改善）。
 		'meta.controls':
-			'ⓘ はこのサイトの目的の説明へ。「アシスト」をオフにすると解説が消え、本家と同じ画面に戻ります。表示言語は右上の「English」で切り替えられます。',
+			'ⓘ はこのサイトの目的の説明へ。「アシスト」をオフにすると解説が消え、本家と同じ画面に戻ります。サイトの表示言語は右上、解説の言語はこのドックの言語名の並びから切り替えられ、互いに影響しません。',
 		'meta.karma': 'ヘッダの名前の右の (123) はカルマ（評価点）です。'
 	},
 	en: {
@@ -189,7 +211,7 @@ const ASSIST_HINT: Record<Locale, Record<string, string>> = {
 		'comment.vouch':
 			'vouch reverses being marked dead from flags, making the comment visible again.',
 		'meta.controls':
-			'The ⓘ opens an explanation of what this site is for. Turn "Assist" off and the guides disappear, leaving the plain screen of the real Hacker News. Switch the display language with the 「日本語」 link at the top-right.',
+			'The ⓘ opens an explanation of what this site is for. Turn "Assist" off and the guides disappear, leaving the plain screen of the real Hacker News. The site language switches at the top-right; the guide language switches from the list of language names in this dock — the two are independent.',
 		'meta.karma': 'The number (123) next to your name in the header is your karma (reputation).'
 	}
 };
@@ -206,20 +228,31 @@ export function assistHint(key: string, locale: Locale): string {
 }
 
 /** 右下スイッチのラベル。 */
+const ASSIST_SWITCH_LABEL: Record<Locale, string> = {
+	ja: 'アシスト',
+	en: 'Assist'
+};
+
 export function assistSwitchLabel(locale: Locale): string {
-	return locale === 'ja' ? 'アシスト' : 'Assist';
+	return ASSIST_SWITCH_LABEL[locale];
 }
 
 /** 右下「このサイトの目的」リンクのラベル（ツールチップ/aria）。 */
+const ASSIST_ABOUT_LABEL: Record<Locale, string> = {
+	ja: 'このサイトはなに？ — ハッカーのろしの目的',
+	en: 'What is Hacker Noroshi? — why it exists'
+};
+
 export function assistAboutLabel(locale: Locale): string {
-	return locale === 'ja'
-		? 'このサイトはなに？ — ハッカーのろしの目的'
-		: 'What is Hacker Noroshi? — why it exists';
+	return ASSIST_ABOUT_LABEL[locale];
 }
 
 /** 「このサイトの目的」記事（llll-ll）の URL。ロケール別。 */
+const ASSIST_ABOUT_URL: Record<Locale, string> = {
+	ja: 'https://llll-ll.com/ja/posts/hacker-noroshi/',
+	en: 'https://llll-ll.com/posts/hacker-noroshi/'
+};
+
 export function assistAboutUrl(locale: Locale): string {
-	return locale === 'ja'
-		? 'https://llll-ll.com/ja/posts/hacker-noroshi/'
-		: 'https://llll-ll.com/posts/hacker-noroshi/';
+	return ASSIST_ABOUT_URL[locale];
 }

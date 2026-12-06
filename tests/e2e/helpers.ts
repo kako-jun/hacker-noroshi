@@ -14,8 +14,11 @@ export function uniqueUsername(prefix = 'e2e'): string {
  * Sign up a fresh user via the /login page's "Create Account" form
  * and return their username. Leaves the browser logged in.
  */
-export async function signupNewUser(page: Page, password = 'test1234'): Promise<string> {
-	const username = uniqueUsername();
+export async function signupNewUser(
+	page: Page,
+	password = 'test1234',
+	username: string = uniqueUsername()
+): Promise<string> {
 	await page.goto('/login');
 	// hydration 待ち: enhance ハンドラが付くまで click すると、ブラウザがネイティブ
 	// に submit し JSON レスポンスをそのまま表示してしまうことがある（既存 spec が
