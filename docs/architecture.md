@@ -79,6 +79,8 @@ hacker-noroshi/
 ├── db/
 │   ├── schema.sql            # テーブル定義
 │   └── seed.sql              # テストデータ
+├── scripts/
+│   └── news-bot/             # ニュース自動投稿（RSS → /submit、Python 標準ライブラリのみ）
 ├── docs/
 │   ├── spec.md               # 仕様書
 │   ├── architecture.md       # 本ファイル
