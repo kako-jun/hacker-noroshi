@@ -14,7 +14,7 @@ if not errorlevel 1 goto use_python
 goto use_py
 
 :use_uv
-uv run python3 "%HERE%news_bot.py" %LOGOPT% %*
+uv run python "%HERE%news_bot.py" %LOGOPT% %*
 exit /b %errorlevel%
 
 :use_python

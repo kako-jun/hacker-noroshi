@@ -6,9 +6,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from news_bot import Site
-from newsbot_lib import normalize_url, clean_url, shorten_title, strip_site_name, parse_feed, select_entries, is_show_title
-from sources import SHOW_PATTERNS, SOURCES
+import json
+import tempfile
+import news_bot
+from news_bot import Site, load_state, save_state, record_failure, load_asks
+from newsbot_lib import normalize_url, clean_url, shorten_title, strip_site_name, parse_feed, select_entries, is_show_title, is_topic_title, filter_topic, ask_due
+from sources import SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
@@ -144,15 +147,16 @@ class _Handler(BaseHTTPRequestHandler):
 
 class TestShow(unittest.TestCase):
     def test_patterns(self):
-        for ok in ["自作のツールを作ってみた", "○○を作りました", "個人開発でアプリを作った話", "アプリを開発しました"]:
+        for ok in ["自作のツールを作ってみた", "○○を作りました", "個人開発でアプリを作った話", "アプリを開発しました", "仕組みを作ったので公開", "CLIを作って運用している", "自作しました"]:
             self.assertTrue(is_show_title(ok, SHOW_PATTERNS), ok)
         for ng in ["Appleのサービスで障害", "Datadogがオープンソースとして公開", "新製品をリリースしました",
-                   "新サービスを公開しました", "○○の使い方"]:
+                   "新サービスを公開しました", "○○の使い方", "自作PCの市場が縮小"]:
             self.assertFalse(is_show_title(ng, SHOW_PATTERNS), ng)
 
     def test_only_show_sources(self):
         names = {s["name"] for s in SOURCES if s.get("show")}
-        self.assertEqual(names, {"Zenn", "Qiita"})
+        self.assertTrue(all(n.startswith(("Zenn", "Qiita")) for n in names))
+        self.assertIn("Zenn", names)
         for n in ("Publickey", "ITmedia NEWS", "GIGAZINE"):
             self.assertNotIn(n, names)
 
@@ -161,6 +165,60 @@ class TestShow(unittest.TestCase):
         feeds = [("X", [e("普通の記事", "https://x/1"), e("ツールを作ってみた", "https://x/2")])]
         self.assertEqual([c["title"] for c in select_entries(feeds, 1, set(), NOW, entry_filter=f)], ["ツールを作ってみた"])
         self.assertEqual(select_entries([("X", [e("普通", "https://x/1")])], 1, set(), NOW, entry_filter=f), [])
+
+
+class TestTopic(unittest.TestCase):
+    def test_topic(self):
+        for ok in ["個人開発のサービスを海外展開した", "Product Huntに出した", "Show HN の反応", "SaaSの収益化"]:
+            self.assertTrue(is_topic_title(ok, TOPIC_PATTERNS), ok)
+        for ng in ["Appleのサービスで障害", "Linuxの脆弱性が発見される"]:
+            self.assertFalse(is_topic_title(ng, TOPIC_PATTERNS), ng)
+
+    def test_filter_topic(self):
+        feeds = [("A", [e("Appleで障害", "https://a/1"), e("個人開発の話", "https://a/2")]), ("T", [e("なんでも", "https://t/1")])]
+        r = dict(filter_topic(feeds, {"T"}, TOPIC_PATTERNS))
+        self.assertEqual([x["title"] for x in r["A"]], ["個人開発の話"])
+        self.assertEqual(len(r["T"]), 1)
+
+
+class TestAsk(unittest.TestCase):
+    def test_due(self):
+        from datetime import date
+        d = date(2026, 12, 10)
+        self.assertTrue(ask_due(d, None, 0, 10))
+        self.assertTrue(ask_due(d, date(2026, 12, 8), 3, 10))
+        self.assertFalse(ask_due(d, date(2026, 12, 9), 3, 10))
+        self.assertFalse(ask_due(d, date(2026, 12, 1), 10, 10))  # 尽きたら静かにスキップ
+
+    def test_queue_titles(self):
+        asks = load_asks()
+        self.assertGreaterEqual(len(asks), 10)
+        for a in asks:
+            self.assertLessEqual(len(a["title"].encode("utf-16-le")) // 2, 80, a["title"])
+            self.assertTrue(a["text"].strip())
+
+
+class TestState(unittest.TestCase):
+    def test_atomic_roundtrip_and_corrupt(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "posted.json"
+            st = {"urls": {"u"}, "failed": {"x": 1}, "ask_index": 2, "ask_last": "2026-12-10"}
+            save_state(p, st)
+            self.assertFalse((Path(d) / "posted.json.tmp").exists())
+            self.assertEqual(load_state(p), st)
+            p.write_text("{broken", encoding="utf-8")
+            self.assertEqual(load_state(p)["urls"], set())
+            self.assertTrue((Path(d) / "posted.json.bak").exists())
+
+    def test_failure_counting(self):
+        st = {"failed": {}}
+        c = {"kind": "story", "norm": "n"}
+        for status in (429, 401, 0):
+            record_failure(st, c, status)
+        self.assertEqual(st["failed"], {})
+        record_failure(st, c, 400)
+        record_failure(st, c, 500)
+        self.assertEqual(st["failed"], {"n": 2})
 
 
 class TestSite(unittest.TestCase):

@@ -114,6 +114,29 @@ def parse_feed(xml_text):
     return entries
 
 
+def is_topic_title(title, patterns):
+    """興味の範囲（個人開発の海外展開・本家 HN の周辺）に合うタイトルか。"""
+    return any(re.search(p, title, re.I) for p in patterns)
+
+
+def filter_topic(feeds, topical_names, patterns):
+    """topical な情報源はそのまま、それ以外はタイトルが patterns に合うエントリだけ残す。"""
+    out = []
+    for name, entries in feeds:
+        if name in topical_names:
+            out.append((name, entries))
+        else:
+            out.append((name, [e for e in entries if is_topic_title(e["title"], patterns)]))
+    return out
+
+
+def ask_due(today, last_date, index, queue_len, min_days=2):
+    """次の ask を投稿してよいか。last_date は date|None。"""
+    if index >= queue_len:
+        return False
+    return last_date is None or (today - last_date).days >= min_days
+
+
 def is_show_title(title, patterns):
     """自作紹介らしいタイトルか。"""
     return any(re.search(p, title) for p in patterns)
