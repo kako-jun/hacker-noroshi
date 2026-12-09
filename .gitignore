@@ -24,3 +24,5 @@ vite.config.ts.timestamp-*
 test-results/
 tests/audit/screenshots/
 tests/audit/hn-news-reference.css
+__pycache__/
+*.pyc

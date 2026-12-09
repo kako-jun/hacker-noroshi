@@ -8,21 +8,34 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 TITLE_MAX = 80
 
 
+TRACKING_KEYS = {"fbclid", "gclid", "yclid", "msclkid", "igshid", "ref", "ref_src", "ref_url",
+                 "mc_cid", "mc_eid", "_ga", "cmpid"}
+
+
+def _is_tracking(key):
+    k = key.lower()
+    return k.startswith("utm_") or k in TRACKING_KEYS
+
+
+def _query_without_tracking(query):
+    return [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if not _is_tracking(k)]
+
+
 def normalize_url(url):
-    """utm_* 除去・フラグメント除去・末尾スラッシュ除去・ホスト小文字化。"""
+    """重複判定用。scheme を https に統一・先頭 www. 除去・追跡キー除去・クエリをキー順に並べる・
+    フラグメントと末尾スラッシュ除去・ホスト小文字化。"""
     p = urlsplit(url.strip())
-    query = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
-             if not k.lower().startswith("utm_")]
-    path = p.path.rstrip("/")
-    return urlunsplit((p.scheme.lower(), p.netloc.lower(), path, urlencode(query), ""))
+    host = p.netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    query = sorted(_query_without_tracking(p.query))
+    return urlunsplit(("https", host, p.path.rstrip("/"), urlencode(query), ""))
 
 
 def clean_url(url):
-    """投稿用 URL。utm_* とフラグメントだけ除き、パスはそのまま。"""
+    """投稿用 URL。追跡キーとフラグメントだけ除き、scheme・host・パスは元のまま。"""
     p = urlsplit(url.strip())
-    query = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
-             if not k.lower().startswith("utm_")]
-    return urlunsplit((p.scheme, p.netloc, p.path, urlencode(query), ""))
+    return urlunsplit((p.scheme, p.netloc, p.path, urlencode(_query_without_tracking(p.query)), ""))
 
 
 def strip_site_name(title, affixes):
@@ -38,11 +51,21 @@ def strip_site_name(title, affixes):
     return t.strip()
 
 
+def _u16len(t):
+    return len(t.encode("utf-16-le")) // 2
+
+
 def shorten_title(title, limit=TITLE_MAX):
+    """サイト側の title.length（UTF-16 単位）で limit 以内に収める。超えたら末尾を … にする。"""
     t = re.sub(r"\s+", " ", title).strip()
-    if len(t) <= limit:
+    if _u16len(t) <= limit:
         return t
-    return t[: limit - 1].rstrip() + "…"
+    out = ""
+    for ch in t:
+        if _u16len(out + ch) > limit - 1:
+            break
+        out += ch
+    return out.rstrip() + "…"
 
 
 def _local(tag):
@@ -91,10 +114,15 @@ def parse_feed(xml_text):
     return entries
 
 
-def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None):
+def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3):
     """feeds: [(source_name, entries)]。ラウンドロビンで count 件選ぶ。
-    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは新しいとみなす。"""
+    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは新しいとみなす。
+    caps: {ソース名: 1 実行あたりの最大件数}。上限に達したソースは飛ばし、他ソースが補う。
+    failed: {正規化 URL: 失敗回数}。max_failures 回以上失敗した URL は候補から外す。"""
     affixes = affixes or {}
+    caps = caps or {}
+    failed = failed or {}
+    taken_by = {}
     cutoff = now - timedelta(hours=max_age_hours)
     queues = []
     for name, entries in feeds:
@@ -111,19 +139,22 @@ def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None):
     while len(chosen) < count and any(q for _, q in queues):
         name, q = queues[idx % len(queues)]
         idx += 1
+        if taken_by.get(name, 0) >= caps.get(name, count):
+            q.clear()
         while q:
             e = q.pop(0)
             if not e["url"].lower().startswith(("http://", "https://")):
                 continue
             nu = normalize_url(e["url"])
             title = shorten_title(strip_site_name(e["title"], affixes.get(name, [])))
-            if nu in taken or not title:
+            if nu in taken or not title or failed.get(nu, 0) >= max_failures:
                 continue
             # 先頭が Ask HN: / Show HN: だと ask/show 扱いになるため通常投稿から除外
             low = title.lower()
             if low.startswith("ask hn:") or low.startswith("show hn:"):
                 continue
             taken.add(nu)
+            taken_by[name] = taken_by.get(name, 0) + 1
             chosen.append({"source": name, "title": title, "url": clean_url(e["url"]), "norm": nu})
             break
     return chosen

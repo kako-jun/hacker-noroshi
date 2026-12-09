@@ -23,15 +23,27 @@ TIMEOUT = 30
 
 def ssl_context():
     """証明書検証は有効のまま。SSL_CERT_FILE 等の環境変数は既定どおり尊重する。
-    Python 3.13 の厳格モード(VERIFY_X509_STRICT)だけ外す（中継プロキシの CA で落ちるため）。"""
+    Python 3.13 の厳格モード(VERIFY_X509_STRICT)だけ外す（企業・検査プロキシ環境の CA で落ちるため）。"""
     ctx = ssl.create_default_context()
     ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
     return ctx
 
 
+DEFAULT_LOG = DEFAULT_STATE.parent / "bot.log"
+LOG_FILE = None
+
+
 def log(result, title="", url=""):
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"{ts}\t{result}\t{title}\t{url}", flush=True)
+    line = f"{ts}\t{result}\t{title}\t{url}"
+    print(line, flush=True)
+    if LOG_FILE:
+        try:
+            Path(LOG_FILE).parent.mkdir(parents=True, exist_ok=True)
+            with open(LOG_FILE, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except OSError:
+            pass
 
 
 def load_env_file(path):
@@ -78,14 +90,17 @@ class Site:
         return self.logged_in
 
     def submit(self, title, url):
-        """(status, info)。成功は 200 と /item/N、未ログインは 401、フォーム失敗はそのまま 4xx。
-        通常のフォーム POST なので、成功は 302 /item/N、失敗は 400/429 の HTML。"""
+        """(status, info)。通常のフォーム POST なので成功は 302 で /item/N（200 と読み替えて返す）。
+        /login への 302 は未ログイン（401）。それ以外の 302 は想定外（502）。
+        フォーム検証失敗は 400 / 429 の HTML（そのまま返す）。"""
         status, headers, body = self._post("/submit", {"title": title, "url": url, "storyType": "story"})
         if status in (302, 303):
             loc = headers.get("Location", "")
             if loc.startswith("/item/"):
                 return 200, loc
-            return 401, loc
+            if loc.startswith("/login"):
+                return 401, loc
+            return 502, f"unexpected redirect to {loc}"
         return status, body[:200]
 
 
@@ -113,16 +128,19 @@ def site_urls(base):
 
 
 def load_state(path):
+    """{"urls": set, "failed": {url: 回数}}"""
     try:
-        return set(json.loads(Path(path).read_text(encoding="utf-8")).get("urls", []))
-    except (OSError, ValueError):
-        return set()
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        return {"urls": set(d.get("urls", [])), "failed": dict(d.get("failed", {}))}
+    except (OSError, ValueError, AttributeError):
+        return {"urls": set(), "failed": {}}
 
 
-def save_state(path, urls):
+def save_state(path, state):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"urls": sorted(urls)}, ensure_ascii=False, indent=0), encoding="utf-8")
+    path.write_text(json.dumps({"urls": sorted(state["urls"]), "failed": state["failed"]},
+                               ensure_ascii=False, indent=0), encoding="utf-8")
 
 
 def fetch_feeds():
@@ -145,9 +163,12 @@ def main(argv=None):
     ap.add_argument("--check-login", action="store_true", help="ログインだけ試して終了")
     ap.add_argument("--interval-min", type=float, default=11)
     ap.add_argument("--state", default=str(DEFAULT_STATE))
+    ap.add_argument("--log-file", default=str(DEFAULT_LOG), help="ログの追記先（標準出力にも出す）")
     ap.add_argument("--env-file")
     args = ap.parse_args(argv)
 
+    global LOG_FILE
+    LOG_FILE = args.log_file
     if args.env_file:
         load_env_file(args.env_file)
     base = os.environ.get("NOROSHI_BASE_URL", "https://hn.llll-ll.com").rstrip("/")
@@ -161,10 +182,12 @@ def main(argv=None):
         log("LOGIN_OK" if ok else "LOGIN_FAILED", f"user={user}", base)
         return 0 if ok else 1
 
-    seen = load_state(args.state) | site_urls(base)
+    state = load_state(args.state)
+    seen = state["urls"] | site_urls(base)
     feeds = fetch_feeds()
     affixes = {s["name"]: s.get("name_affixes", []) for s in SOURCES}
-    chosen = select_entries(feeds, args.count, seen, datetime.now(timezone.utc), affixes=affixes)
+    caps = {s["name"]: s["max_per_run"] for s in SOURCES if "max_per_run" in s}
+    chosen = select_entries(feeds, args.count, seen, datetime.now(timezone.utc), affixes=affixes, caps=caps, failed=state["failed"])
 
     if args.dry_run:
         for c in chosen:
@@ -183,7 +206,6 @@ def main(argv=None):
         log("LOGIN_FAILED", f"user={user}", base)
         return 1
     login_retries = 1  # ログインは 1 実行につき最大 2 回
-    posted = set(load_state(args.state))
     ok_count = 0
     for n, c in enumerate(chosen):
         if n > 0:
@@ -192,7 +214,7 @@ def main(argv=None):
             status, info = site.submit(c["title"], c["url"])
             if status == 200:
                 log("POSTED", c["title"], f"{c['url']} -> {info}")
-                posted.add(c["norm"]); ok_count += 1
+                state["urls"].add(c["norm"]); ok_count += 1
                 break
             if status == 429 and attempt < 3:
                 log("RETRY", "レート制限。待って再試行", c["url"])
@@ -203,8 +225,9 @@ def main(argv=None):
                 if site.login():
                     continue
             log("FAILED", f"{c['title']} (HTTP {status} {str(info)[:80]})", c["url"])
+            state["failed"][c["norm"]] = state["failed"].get(c["norm"], 0) + 1
             break
-        save_state(args.state, posted)
+        save_state(args.state, state)
     return 0 if ok_count else 1
 
 

@@ -1,8 +1,12 @@
+import threading
 import unittest
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from news_bot import Site
 from newsbot_lib import normalize_url, clean_url, shorten_title, strip_site_name, parse_feed, select_entries
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
@@ -13,6 +17,15 @@ def e(title, url, hours=1):
 
 
 class TestUrl(unittest.TestCase):
+    def test_normalize_strong(self):
+        a = normalize_url("http://www.Ex.com/p/?b=2&a=1&fbclid=z&ref=tw")
+        b = normalize_url("https://ex.com/p?a=1&b=2")
+        self.assertEqual(a, b)
+        self.assertEqual(a, "https://ex.com/p?a=1&b=2")
+
+    def test_clean_keeps_scheme_and_www(self):
+        self.assertEqual(clean_url("http://www.q.com/a?gclid=1&k=2"), "http://www.q.com/a?k=2")
+
     def test_normalize(self):
         self.assertEqual(normalize_url("https://Ex.com/a/?utm_source=x&id=1#top"), "https://ex.com/a?id=1")
         self.assertEqual(normalize_url("https://ex.com/a/"), normalize_url("https://ex.com/a"))
@@ -25,6 +38,15 @@ class TestClean(unittest.TestCase):
 
 
 class TestTitle(unittest.TestCase):
+    def test_utf16_boundary(self):
+        # 絵文字は UTF-16 で 2 単位。80 単位以内に収まること（サロゲートペアを割らない）
+        t = shorten_title("😀" * 50)
+        self.assertLessEqual(len(t.encode("utf-16-le")) // 2, 80)
+        self.assertTrue(t.endswith("…"))
+        t.encode("utf-8")
+        t2 = shorten_title("a" * 78 + "😀😀")
+        self.assertLessEqual(len(t2.encode("utf-16-le")) // 2, 80)
+
     def test_shorten(self):
         self.assertEqual(shorten_title("短い"), "短い")
         t = shorten_title("あ" * 100)
@@ -79,9 +101,63 @@ class TestSelect(unittest.TestCase):
         r = select_entries(feeds, 5, {normalize_url("https://x/1")}, NOW)
         self.assertEqual([c["title"] for c in r], ["dup", "ok"])
 
+    def test_caps_and_fill(self):
+        feeds = [("X", [e("x1", "https://x/1"), e("x2", "https://x/2"), e("x3", "https://x/3")]),
+                 ("Y", [e("y1", "https://y/1"), e("y2", "https://y/2")])]
+        r = select_entries(feeds, 4, set(), NOW, caps={"Y": 1})
+        self.assertEqual([c["title"] for c in r], ["x1", "y1", "x2", "x3"])
+
+    def test_failed_excluded(self):
+        feeds = [("X", [e("bad", "https://x/1"), e("once", "https://x/2")])]
+        r = select_entries(feeds, 5, set(), NOW, failed={normalize_url("https://x/1"): 3, normalize_url("https://x/2"): 2})
+        self.assertEqual([c["title"] for c in r], ["once"])
+
     def test_ask_prefix_skipped_and_fewer_than_count(self):
         feeds = [("X", [e("Ask HN: q", "https://x/1"), e("fine", "https://x/2")])]
         self.assertEqual([c["title"] for c in select_entries(feeds, 5, set(), NOW)], ["fine"])
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        form = urllib.parse.parse_qs(self.rfile.read(n).decode())
+        origin_ok = self.headers.get("Origin") == f"http://127.0.0.1:{self.server.server_port}"
+        self.send_response(302)
+        if self.path == "/login?/login":
+            ok = origin_ok and form.get("password") == ["pw"]
+            if ok:
+                self.send_header("Set-Cookie", "session=abc; Path=/")
+            self.send_header("Location", "/" if ok else "/login")
+        elif self.path == "/submit":
+            if "session=abc" not in self.headers.get("Cookie", ""):
+                self.send_header("Location", "/login")
+            else:
+                self.send_header("Location", "/item/7")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
+class TestSite(unittest.TestCase):
+    def setUp(self):
+        self.srv = HTTPServer(("127.0.0.1", 0), _Handler)
+        self.base = f"http://127.0.0.1:{self.srv.server_port}"
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def test_login_and_submit(self):
+        site = Site(self.base, "u", "pw")
+        self.assertEqual(site.submit("t", "https://e/1")[0], 401)  # 未ログインは /login へ 302
+        self.assertTrue(site.login())
+        self.assertEqual(site.submit("t", "https://e/1"), (200, "/item/7"))
+
+    def test_login_fail(self):
+        self.assertFalse(Site(self.base, "u", "bad").login())
 
 
 if __name__ == "__main__":

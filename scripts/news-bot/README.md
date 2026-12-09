@@ -8,7 +8,7 @@
 # 選定結果だけ見る（投稿しない）
 uv run python3 scripts/news-bot/news_bot.py --dry-run
 
-# ログインだけ確認（投稿しない）
+# ログインだけ確認（投稿しない。連打しないこと）
 uv run python3 scripts/news-bot/news_bot.py --check-login --env-file ~/.config/hacker-noroshi/bot.env
 
 # 投稿（既定 5 件・11 分間隔。全体で約 45 分かかる）
@@ -21,7 +21,10 @@ uv run python3 scripts/news-bot/news_bot.py --env-file ~/.config/hacker-noroshi/
 | `--interval-min` | 11 | 投稿間隔（分）。サイトは同一ユーザー 10 分間隔の制限 |
 | `--state` | `~/.local/state/hacker-noroshi-news-bot/posted.json` | 投稿済み URL の記録 |
 | `--env-file` | なし | `KEY=VALUE` 形式の認証情報ファイル |
+| `--log-file` | `~/.local/state/hacker-noroshi-news-bot/bot.log` | ログの追記先（標準出力にも出す）。`run.cmd` は `%LOCALAPPDATA%\hacker-noroshi-news-bot\bot.log` を指定 |
 | `--dry-run` / `--check-login` | | 上記参照 |
+
+注意: `--check-login` の連打は、ログイン失敗が重なると IP ban（5 分間に 10 回失敗）に近づく。必要なときだけ 1 回試す。
 
 環境変数: `NOROSHI_USER` / `NOROSHI_PASSWORD` / `NOROSHI_BASE_URL`（既定 `https://hn.llll-ll.com`）。パスワードはリポ・ログに出さない。証明書の指定が要る環境では `SSL_CERT_FILE` を設定する。
 
@@ -32,7 +35,12 @@ uv run python3 scripts/news-bot/news_bot.py --env-file ~/.config/hacker-noroshi/
 - 既出 URL（`utm_*`・フラグメント・末尾スラッシュを除いて比較）を除外。重複判定は状態ファイルと、サイト側の新着（`/api/v0/newstories.json` と各 `/api/v0/item/{id}.json`、上限 60 件）の両方。
 - タイトルは 80 文字以内（超過は末尾を `…`）。サイト名の接頭辞・接尾辞は除く。
 - ログインは `POST /login?/login`、投稿は `POST /submit`（`Origin` ヘッダ付き）。ログインは 1 実行で最大 2 回（失敗の繰り返しによる IP ban を避ける）。429 は間隔を空けて再試行。1 件失敗しても続行し、全滅のときだけ終了コード非 0。
-- ログは 1 件 1 行（時刻・結果・タイトル・URL）。
+- 投稿に失敗した URL は状態ファイルの `failed` に回数を記録し、3 回失敗したら以後の候補から外す。
+- 各ソースには 1 実行あたりの最大件数（`max_per_run`）を設定できる（Zenn・Qiita は 1 件）。上限に達したら他ソースが補う。
+
+## ログ
+
+1 件 1 行（時刻・結果・タイトル・URL、タブ区切り）で、標準出力と `--log-file` の両方に出す（ファイルは追記）。タスクスケジューラー経由の定時実行でも `run.cmd` が `--log-file` を指定するので、実行結果は `bot.log` で確認できる。
 
 ## テスト
 
