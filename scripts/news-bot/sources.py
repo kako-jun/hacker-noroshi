@@ -15,11 +15,11 @@ SOURCES = [
     {"name": "GIGAZINE", "url": "https://gigazine.net/news/rss_2.0/", "name_affixes": ["GIGAZINE"]},
     {"name": "Zenn", "url": "https://zenn.dev/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "show": True},
     {"name": "Zenn 個人開発", "url": "https://zenn.dev/topics/%E5%80%8B%E4%BA%BA%E9%96%8B%E7%99%BA/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "show": True, "topical": True},
-    {"name": "Zenn indiehackers", "url": "https://zenn.dev/topics/indiehackers/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "max_age_hours": 24 * 60, "show": True, "topical": True},
+    {"name": "Zenn indiehackers", "url": "https://zenn.dev/topics/indiehackers/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "max_age_hours": 24 * 200, "show": True, "topical": True},
     {"name": "Zenn SaaS", "url": "https://zenn.dev/topics/saas/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "show": True, "topical": True},
     {"name": "Zenn スタートアップ", "url": "https://zenn.dev/topics/startup/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "show": True, "topical": True},
     {"name": "Zenn Product Hunt", "url": "https://zenn.dev/topics/producthunt/feed", "name_affixes": ["Zenn"], "max_per_run": 3, "max_age_hours": 24 * 120, "show": True, "topical": True},
-    {"name": "Zenn 集客", "url": "https://zenn.dev/topics/%E9%9B%86%E5%AE%A2/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "show": True, "topical": True},
+    {"name": "Zenn 集客", "url": "https://zenn.dev/topics/%E9%9B%86%E5%AE%A2/feed", "name_affixes": ["Zenn"], "max_per_run": 1, "max_age_hours": 24 * 150, "show": True, "topical": True},
     {"name": "Qiita", "url": "https://qiita.com/popular-items/feed", "name_affixes": ["Qiita"], "max_per_run": 1, "show": True},
     {"name": "Qiita 個人開発", "url": "https://qiita.com/tags/%E5%80%8B%E4%BA%BA%E9%96%8B%E7%99%BA/feed", "name_affixes": ["Qiita"], "max_per_run": 1, "show": True, "topical": True},
     {"name": "はてなブックマーク 個人開発", "url": "https://b.hatena.ne.jp/q/%E5%80%8B%E4%BA%BA%E9%96%8B%E7%99%BA?mode=rss&sort=recent", "name_affixes": ["はてなブックマーク"], "max_per_run": 1, "topical": True},
@@ -35,8 +35,9 @@ TOPIC_PATTERNS = [
     r"Product ?Hunt", r"Hacker ?News", r"Show ?HN", r"Reddit", r"収益化", r"ローンチ", r"Indie ?Hackers",
     r"サイドプロジェクト", r"side ?project",
     r"SaaS.*(海外|収益化)", r"(海外|収益化).*SaaS",
-    r"(個人開発|インディー|個人|自作|ひとり|一人).{0,30}(宣伝|告知|集客|マーケティング|ユーザー獲得|グロース|認知)",
-    r"(宣伝|告知|集客|マーケティング|ユーザー獲得|グロース|認知).{0,30}(個人開発|インディー|個人|自作|ひとり|一人)",
+    # 宣伝系の語は、個人開発を示す複合語との併用のみ（「個人」「自作」単独や「認知」「グロース」単独は拾わない）
+    r"(個人開発|インディー|個人事業|個人サービス|個人アプリ|ひとり開発|一人開発).{0,30}(宣伝|告知|集客|マーケティング|ユーザー獲得|ユーザーグロース|(サービス|アプリ|プロダクト)の認知)",
+    r"(宣伝|告知|集客|マーケティング|ユーザー獲得|ユーザーグロース|(サービス|アプリ|プロダクト)の認知).{0,30}(個人開発|インディー|個人事業|個人サービス|個人アプリ|ひとり開発|一人開発)",
 ]
 
 # 海外系（優先して選ぶ）。タイトルがこれに合うか、日本語を含まない英語タイトルなら海外系とみなす。

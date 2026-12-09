@@ -138,20 +138,6 @@ def ask_due(today, last_date, index, queue_len, min_days=2):
     return last_date is None or (today - last_date).days >= min_days
 
 
-def widen_age(feeds, windows, now, default_hours):
-    """windows: {ソース名: 時間}。そのソースで default_hours より古く windows 以内のエントリは
-    日付なし（新しい扱い）にして、全体の新しさ判定を通す。"""
-    out = []
-    for name, entries in feeds:
-        w = windows.get(name)
-        if w and w > default_hours:
-            entries = [dict(e, published=None) if e["published"] is not None
-                       and now - timedelta(hours=w) <= e["published"] < now - timedelta(hours=default_hours) else e
-                       for e in entries]
-        out.append((name, entries))
-    return out
-
-
 def is_overseas_title(title, patterns):
     """海外系か。パターンに合う、または日本語を含まない英語タイトル。"""
     if any(re.search(p, title, re.I) for p in patterns):
@@ -185,18 +171,22 @@ def is_show_title(title, patterns):
     return any(re.search(p, title) for p in patterns)
 
 
-def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3, entry_filter=None):
+def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3, entry_filter=None, windows=None):
     """feeds: [(source_name, entries)]。ラウンドロビンで count 件選ぶ。
-    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは新しいとみなす。
+    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは期間判定を通し、並びは最後尾。
     caps: {ソース名: 1 実行あたりの最大件数}。上限に達したソースは飛ばし、他ソースが補う。
-    failed: {正規化 URL: 失敗回数}。max_failures 回以上失敗した URL は候補から外す。"""
+    failed: {正規化 URL: 失敗回数}。max_failures 回以上失敗した URL は候補から外す。
+    windows: {ソース名: 新しさの上限(時間)}。更新の遅いテーマ別フィードだけ個別に延ばす（日付は実日付のまま）。
+    ソースごとのキューは実日付の降順（日付なしは最後尾）。"""
+    windows = windows or {}
     affixes = affixes or {}
     caps = caps or {}
     failed = failed or {}
     taken_by = {}
-    cutoff = now - timedelta(hours=max_age_hours)
     queues = []
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
     for name, entries in feeds:
+        cutoff = now - timedelta(hours=max(max_age_hours, windows.get(name, 0)))
         q = []
         for e in entries:
             if e["published"] is not None and e["published"] < cutoff:
@@ -204,7 +194,7 @@ def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps
             if entry_filter and not entry_filter(e):
                 continue
             q.append(e)
-        q.sort(key=lambda e: e["published"] or now, reverse=True)
+        q.sort(key=lambda e: e["published"] or oldest, reverse=True)
         queues.append((name, q))
     taken = set(seen)
     chosen = []

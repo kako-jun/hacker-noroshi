@@ -15,10 +15,11 @@ from http.cookiejar import CookieJar
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import math
-from newsbot_lib import (ask_due, filter_topic, widen_age, overseas_quota, is_overseas_title, is_show_title, normalize_url, parse_feed,
-                        select_entries, select_prioritized)  # noqa: E402
-from sources import OVERSEAS_PATTERNS, OVERSEAS_RATIO, SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS, USER_AGENT  # noqa: E402
+from newsbot_lib import (  # noqa: E402
+    ask_due, filter_topic, is_overseas_title, is_show_title, normalize_url, overseas_quota, parse_feed,
+    select_entries, select_prioritized)
+from sources import (  # noqa: E402
+    OVERSEAS_PATTERNS, OVERSEAS_RATIO, SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS, USER_AGENT)
 
 DEFAULT_STATE = Path.home() / ".local" / "state" / "hacker-noroshi-news-bot" / "posted.json"
 TIMEOUT = 30
@@ -234,9 +235,8 @@ def main(argv=None):
     now = datetime.now(timezone.utc)
     topical = {s["name"] for s in SOURCES if s.get("topical")}
     feeds = filter_topic(feeds, topical, TOPIC_PATTERNS)
-    feeds = widen_age(feeds, {s["name"]: s["max_age_hours"] for s in SOURCES if "max_age_hours" in s},
-                      now, args.max_age_hours)
-    kw = dict(affixes=affixes, failed=state["failed"], max_age_hours=args.max_age_hours)
+    windows = {s["name"]: s["max_age_hours"] for s in SOURCES if "max_age_hours" in s}
+    kw = dict(affixes=affixes, failed=state["failed"], max_age_hours=args.max_age_hours, windows=windows)
     show_names = {s["name"] for s in SOURCES if s.get("show")}
     overseas = lambda e: is_overseas_title(e["title"], OVERSEAS_PATTERNS)
     total_overseas = overseas_quota(args.count, OVERSEAS_RATIO)
