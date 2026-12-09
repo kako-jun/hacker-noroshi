@@ -10,8 +10,8 @@ import json
 import tempfile
 import news_bot
 from news_bot import Site, load_state, save_state, record_failure, load_asks
-from newsbot_lib import normalize_url, clean_url, shorten_title, strip_site_name, parse_feed, select_entries, is_show_title, is_topic_title, filter_topic, ask_due
-from sources import SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS
+from newsbot_lib import overseas_quota, normalize_url, clean_url, shorten_title, strip_site_name, parse_feed, select_entries, select_prioritized, is_overseas_title, is_show_title, is_topic_title, filter_topic, ask_due
+from sources import OVERSEAS_PATTERNS, OVERSEAS_RATIO, SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
@@ -170,11 +170,15 @@ class TestShow(unittest.TestCase):
 
 class TestTopic(unittest.TestCase):
     def test_topic(self):
-        for ok in ["個人開発のサービスを海外展開した", "Product Huntに出した", "Show HN の反応", "SaaSの収益化", "SaaSを海外展開"]:
+        for ok in ["個人開発のサービスを海外展開した", "Product Huntに出した", "Show HN の反応", "SaaSの収益化", "SaaSを海外展開",
+                   "個人開発アプリの告知で気をつけたこと", "インディー開発者のためのマーケティング入門", "ユーザー獲得に苦戦した個人開発の1年", "インディー開発者の集客と告知", "個人事業主のアプリの認知を広げる宣伝"]:
             self.assertTrue(is_topic_title(ok, TOPIC_PATTERNS), ok)
         for ng in ["Appleのサービスで障害", "Linuxの脆弱性が発見される",
                    "PostgreSQLの大規模処理を支える「PG Proxy」、Datadogがオープンソースとして公開",
-                   "SaaS管理「applog」に不正アクセス 連携サービスのID・パスやAPIキーなど漏えい", "OSSの新バージョン"]:
+                   "SaaS管理「applog」に不正アクセス 連携サービスのID・パスやAPIキーなど漏えい", "OSSの新バージョン",
+                   "新製品の宣伝キャンペーンを開始", "企業向けマーケティング支援サービスを発表", "告知: 来週メンテナンスを実施",
+                   "個人情報の宣伝メール規制", "自作PCのグロース株", "一人称の認知バイアス", "個人の認知機能の話",
+                   "ひとり親向け告知", "個人向けクラウドの宣伝強化"]:
             self.assertFalse(is_topic_title(ng, TOPIC_PATTERNS), ng)
 
     def test_filter_topic(self):
@@ -182,6 +186,64 @@ class TestTopic(unittest.TestCase):
         r = dict(filter_topic(feeds, {"T"}, TOPIC_PATTERNS))
         self.assertEqual([x["title"] for x in r["A"]], ["個人開発の話"])
         self.assertEqual(len(r["T"]), 1)
+
+
+class TestOverseas(unittest.TestCase):
+    OV = staticmethod(lambda en: is_overseas_title(en["title"], OVERSEAS_PATTERNS))
+
+    def test_title(self):
+        for ok in ["Product Huntに出した", "海外展開の話", "Show HN: my tool", "How I launched my app", "英語版を作った"]:
+            self.assertTrue(is_overseas_title(ok, OVERSEAS_PATTERNS), ok)
+        for ng in ["個人開発アプリの告知で気をつけたこと", "ユーザー獲得に苦戦した1年"]:
+            self.assertFalse(is_overseas_title(ng, OVERSEAS_PATTERNS), ng)
+
+    def _feeds(self, n_over, n_dom):
+        over = [e(f"Product Huntで{i}", f"https://o/{i}", i + 1) for i in range(n_over)]
+        dom = [e(f"個人開発の告知{i}", f"https://d/{i}", i + 1) for i in range(n_dom)]
+        return [("O", over), ("D", dom)]
+
+    def test_ratio_constant(self):
+        self.assertEqual(OVERSEAS_RATIO, 0.75)
+        self.assertEqual(overseas_quota(4, OVERSEAS_RATIO), 3)
+        self.assertEqual(overseas_quota(8, OVERSEAS_RATIO), 6)
+        self.assertEqual(overseas_quota(4, 0.5), 2)  # 定数を変えれば効く
+        self.assertEqual(overseas_quota(1, OVERSEAS_RATIO), 1)
+
+    def test_ratio_kept_when_many_overseas(self):
+        r = select_prioritized(self._feeds(5, 5), 4, set(), NOW, self.OV, 3)
+        self.assertEqual(len(r), 4)
+        self.assertGreaterEqual(sum(self.OV(c) for c in r), 3)
+
+    def test_fill_with_domestic_when_few_overseas(self):
+        r = select_prioritized(self._feeds(1, 5), 4, set(), NOW, self.OV, 3)
+        self.assertEqual(len(r), 4)
+        self.assertEqual(sum(self.OV(c) for c in r), 1)
+
+    def test_zero_overseas_domestic_only(self):
+        r = select_prioritized(self._feeds(0, 5), 4, set(), NOW, self.OV, 3)
+        self.assertEqual(len(r), 4)
+        self.assertEqual(sum(self.OV(c) for c in r), 0)
+
+
+class TestWindows(unittest.TestCase):
+    def test_per_source_window(self):
+        feeds = [("S", [e("old", "https://s/1", 24 * 30), e("older", "https://s/2", 24 * 200)]), ("T", [e("old2", "https://t/1", 24 * 30)])]
+        r = select_entries(feeds, 5, set(), NOW, windows={"S": 24 * 90})
+        self.assertEqual(sorted(c["title"] for c in r), ["old"])  # T は延ばさない・200 日前は範囲外
+
+    def test_no_window_by_default(self):
+        self.assertEqual(select_entries([("S", [e("old", "https://s/1", 24 * 30)])], 5, set(), NOW), [])
+
+    def test_fresh_beats_old_in_same_source(self):
+        feeds = [("S", [e("old", "https://s/1", 24 * 100), e("fresh", "https://s/2", 1)])]
+        r = select_entries(feeds, 1, set(), NOW, windows={"S": 24 * 120})
+        self.assertEqual([c["title"] for c in r], ["fresh"])
+        r = select_entries(feeds, 2, set(), NOW, windows={"S": 24 * 120})
+        self.assertEqual([c["title"] for c in r], ["fresh", "old"])
+
+    def test_undated_goes_last(self):
+        feeds = [("S", [{"title": "nodate", "url": "https://s/9", "published": None}, e("dated", "https://s/1", 5)])]
+        self.assertEqual([c["title"] for c in select_entries(feeds, 2, set(), NOW)], ["dated", "nodate"])
 
 
 class TestAsk(unittest.TestCase):
@@ -195,7 +257,8 @@ class TestAsk(unittest.TestCase):
 
     def test_queue_titles(self):
         asks = load_asks()
-        self.assertGreaterEqual(len(asks), 10)
+        self.assertGreaterEqual(len(asks), 16)
+        self.assertEqual(asks[10]["title"], "個人開発のサービスを、日本ではどこに告知しましたか？")
         for a in asks:
             self.assertLessEqual(len(a["title"].encode("utf-16-le")) // 2, 80, a["title"])
             self.assertTrue(a["text"].strip())

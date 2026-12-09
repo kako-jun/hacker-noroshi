@@ -1,4 +1,5 @@
 """ニュース自動投稿の純粋関数群（ネットワークを使わない）。"""
+import math
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -137,23 +138,55 @@ def ask_due(today, last_date, index, queue_len, min_days=2):
     return last_date is None or (today - last_date).days >= min_days
 
 
+def is_overseas_title(title, patterns):
+    """海外系か。パターンに合う、または日本語を含まない英語タイトル。"""
+    if any(re.search(p, title, re.I) for p in patterns):
+        return True
+    return not re.search(r"[\u3040-\u30ff\u3400-\u9fff]", title) and bool(re.search(r"[A-Za-z]{3}", title))
+
+
+def overseas_quota(count, ratio):
+    """count 件のうち海外系にする最低件数。国内も 1 件は残す（count が 2 以上のとき）。"""
+    q = math.ceil(count * ratio)
+    return min(q, count - 1) if count >= 2 else q
+
+
+def select_prioritized(feeds, count, seen, now, priority, min_priority, caps=None, entry_filter=None, **kw):
+    """priority(entry) に合う候補を先に min_priority 件まで選び、残りを全体から補う（二段選抜）。
+    優先の候補が足りなければ、足りない分は他の候補で補う（候補自体が無ければ減らす）。"""
+    caps = dict(caps or {})
+    base = entry_filter or (lambda e: True)
+    first = select_entries(feeds, min(min_priority, count), seen, now, caps=caps,
+                           entry_filter=lambda e: base(e) and priority(e), **kw)
+    for c in first:
+        if c["source"] in caps:
+            caps[c["source"]] -= 1
+    rest = select_entries(feeds, count - len(first), seen | {c["norm"] for c in first}, now,
+                          caps=caps, entry_filter=entry_filter, **kw)
+    return first + rest
+
+
 def is_show_title(title, patterns):
     """自作紹介らしいタイトルか。"""
     return any(re.search(p, title) for p in patterns)
 
 
-def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3, entry_filter=None):
+def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3, entry_filter=None, windows=None):
     """feeds: [(source_name, entries)]。ラウンドロビンで count 件選ぶ。
-    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは新しいとみなす。
+    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは期間判定を通し、並びは最後尾。
     caps: {ソース名: 1 実行あたりの最大件数}。上限に達したソースは飛ばし、他ソースが補う。
-    failed: {正規化 URL: 失敗回数}。max_failures 回以上失敗した URL は候補から外す。"""
+    failed: {正規化 URL: 失敗回数}。max_failures 回以上失敗した URL は候補から外す。
+    windows: {ソース名: 新しさの上限(時間)}。更新の遅いテーマ別フィードだけ個別に延ばす（日付は実日付のまま）。
+    ソースごとのキューは実日付の降順（日付なしは最後尾）。"""
+    windows = windows or {}
     affixes = affixes or {}
     caps = caps or {}
     failed = failed or {}
     taken_by = {}
-    cutoff = now - timedelta(hours=max_age_hours)
     queues = []
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
     for name, entries in feeds:
+        cutoff = now - timedelta(hours=max(max_age_hours, windows.get(name, 0)))
         q = []
         for e in entries:
             if e["published"] is not None and e["published"] < cutoff:
@@ -161,7 +194,7 @@ def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps
             if entry_filter and not entry_filter(e):
                 continue
             q.append(e)
-        q.sort(key=lambda e: e["published"] or now, reverse=True)
+        q.sort(key=lambda e: e["published"] or oldest, reverse=True)
         queues.append((name, q))
     taken = set(seen)
     chosen = []
