@@ -1,4 +1,5 @@
 """ニュース自動投稿の純粋関数群（ネットワークを使わない）。"""
+import math
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -135,6 +136,48 @@ def ask_due(today, last_date, index, queue_len, min_days=2):
     if index >= queue_len:
         return False
     return last_date is None or (today - last_date).days >= min_days
+
+
+def widen_age(feeds, windows, now, default_hours):
+    """windows: {ソース名: 時間}。そのソースで default_hours より古く windows 以内のエントリは
+    日付なし（新しい扱い）にして、全体の新しさ判定を通す。"""
+    out = []
+    for name, entries in feeds:
+        w = windows.get(name)
+        if w and w > default_hours:
+            entries = [dict(e, published=None) if e["published"] is not None
+                       and now - timedelta(hours=w) <= e["published"] < now - timedelta(hours=default_hours) else e
+                       for e in entries]
+        out.append((name, entries))
+    return out
+
+
+def is_overseas_title(title, patterns):
+    """海外系か。パターンに合う、または日本語を含まない英語タイトル。"""
+    if any(re.search(p, title, re.I) for p in patterns):
+        return True
+    return not re.search(r"[\u3040-\u30ff\u3400-\u9fff]", title) and bool(re.search(r"[A-Za-z]{3}", title))
+
+
+def overseas_quota(count, ratio):
+    """count 件のうち海外系にする最低件数。国内も 1 件は残す（count が 2 以上のとき）。"""
+    q = math.ceil(count * ratio)
+    return min(q, count - 1) if count >= 2 else q
+
+
+def select_prioritized(feeds, count, seen, now, priority, min_priority, caps=None, entry_filter=None, **kw):
+    """priority(entry) に合う候補を先に min_priority 件まで選び、残りを全体から補う（二段選抜）。
+    優先の候補が足りなければ、足りない分は他の候補で補う（候補自体が無ければ減らす）。"""
+    caps = dict(caps or {})
+    base = entry_filter or (lambda e: True)
+    first = select_entries(feeds, min(min_priority, count), seen, now, caps=caps,
+                           entry_filter=lambda e: base(e) and priority(e), **kw)
+    for c in first:
+        if c["source"] in caps:
+            caps[c["source"]] -= 1
+    rest = select_entries(feeds, count - len(first), seen | {c["norm"] for c in first}, now,
+                          caps=caps, entry_filter=entry_filter, **kw)
+    return first + rest
 
 
 def is_show_title(title, patterns):

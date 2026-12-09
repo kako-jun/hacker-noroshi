@@ -15,8 +15,10 @@ from http.cookiejar import CookieJar
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from newsbot_lib import ask_due, filter_topic, is_show_title, normalize_url, parse_feed, select_entries  # noqa: E402
-from sources import SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS, USER_AGENT  # noqa: E402
+import math
+from newsbot_lib import (ask_due, filter_topic, widen_age, overseas_quota, is_overseas_title, is_show_title, normalize_url, parse_feed,
+                        select_entries, select_prioritized)  # noqa: E402
+from sources import OVERSEAS_PATTERNS, OVERSEAS_RATIO, SHOW_PATTERNS, SOURCES, TOPIC_PATTERNS, USER_AGENT  # noqa: E402
 
 DEFAULT_STATE = Path.home() / ".local" / "state" / "hacker-noroshi-news-bot" / "posted.json"
 TIMEOUT = 30
@@ -232,18 +234,25 @@ def main(argv=None):
     now = datetime.now(timezone.utc)
     topical = {s["name"] for s in SOURCES if s.get("topical")}
     feeds = filter_topic(feeds, topical, TOPIC_PATTERNS)
+    feeds = widen_age(feeds, {s["name"]: s["max_age_hours"] for s in SOURCES if "max_age_hours" in s},
+                      now, args.max_age_hours)
     kw = dict(affixes=affixes, failed=state["failed"], max_age_hours=args.max_age_hours)
     show_names = {s["name"] for s in SOURCES if s.get("show")}
-    shows = select_entries([f for f in feeds if f[0] in show_names], args.show_count, seen, now, caps=caps,
-                           entry_filter=lambda e: is_show_title(e["title"], SHOW_PATTERNS), **kw)
+    overseas = lambda e: is_overseas_title(e["title"], OVERSEAS_PATTERNS)
+    total_overseas = overseas_quota(args.count, OVERSEAS_RATIO)
+    shows = select_prioritized([f for f in feeds if f[0] in show_names], args.show_count, seen, now,
+                               overseas, overseas_quota(args.show_count, OVERSEAS_RATIO), caps=caps,
+                               entry_filter=lambda e: is_show_title(e["title"], SHOW_PATTERNS), **kw)
     for c in shows:
         c["kind"] = "show"
     caps_left = dict(caps)
     for c in shows:
         if c["source"] in caps_left:
             caps_left[c["source"]] -= 1
-    stories = select_entries(feeds, max(args.count - args.show_count, 0),
-                             seen | {c["norm"] for c in shows}, now, caps=caps_left, **kw)
+    n_over_show = sum(1 for c in shows if overseas(c))
+    stories = select_prioritized(feeds, max(args.count - args.show_count, 0),
+                                 seen | {c["norm"] for c in shows}, now, overseas,
+                                 max(total_overseas - n_over_show, 0), caps=caps_left, **kw)
     for c in stories:
         c["kind"] = "story"
     chosen = stories + shows
@@ -259,7 +268,7 @@ def main(argv=None):
 
     if args.dry_run:
         for c in chosen:
-            log("DRY", f"{c['kind']}\t[{c['source']}] {c['title']}", c["url"] or c.get("text", "")[:40])
+            log("DRY", f"{c['kind']}{'/海外' if c['kind'] != 'ask' and overseas(c) else ''}\t[{c['source']}] {c['title']}", c["url"] or c.get("text", "")[:40])
         log("INFO", f"選定 {len(chosen)} 件 / 既出URL {len(seen)} 件")
         return 0 if chosen else 1
     if not chosen:
