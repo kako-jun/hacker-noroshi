@@ -11,13 +11,14 @@ uv run python3 scripts/news-bot/news_bot.py --dry-run
 # ログインだけ確認（投稿しない。連打しないこと）
 uv run python3 scripts/news-bot/news_bot.py --check-login --env-file ~/.config/hacker-noroshi/bot.env
 
-# 投稿（既定 5 件・11 分間隔。全体で約 45 分かかる）
+# 投稿（既定 合計 4 件 = story 3 + show 1・11 分間隔。全体で約 35 分かかる）
 uv run python3 scripts/news-bot/news_bot.py --env-file ~/.config/hacker-noroshi/bot.env
 ```
 
 | オプション | 既定 | 意味 |
 |---|---|---|
-| `--count` | 5 | 投稿件数 |
+| `--count` | 4 | 合計の投稿件数（show を含む） |
+| `--show-count` | 1 | うち show の最大件数。該当が無ければ 0 件で、story では埋めない |
 | `--interval-min` | 11 | 投稿間隔（分）。サイトは同一ユーザー 10 分間隔の制限 |
 | `--state` | `~/.local/state/hacker-noroshi-news-bot/posted.json` | 投稿済み URL の記録 |
 | `--env-file` | なし | `KEY=VALUE` 形式の認証情報ファイル |
@@ -37,6 +38,12 @@ uv run python3 scripts/news-bot/news_bot.py --env-file ~/.config/hacker-noroshi/
 - ログインは `POST /login?/login`、投稿は `POST /submit`（`Origin` ヘッダ付き）。ログインは 1 実行で最大 2 回（失敗の繰り返しによる IP ban を避ける）。429 は間隔を空けて再試行。1 件失敗しても続行し、全滅のときだけ終了コード非 0。
 - 投稿に失敗した URL は状態ファイルの `failed` に回数を記録し、3 回失敗したら以後の候補から外す。
 - 各ソースには 1 実行あたりの最大件数（`max_per_run`）を設定できる（Zenn・Qiita は 1 件）。上限に達したら他ソースが補う。
+
+## 種別
+
+- story（通常のリンク投稿）が 3 件、show が 1 件。show は、タイトルが「作ってみた／作りました／公開しました／リリースしました／開発しました／OSS として公開」等の自作紹介パターン（`sources.py` の `SHOW_PATTERNS`）に合う記事から選ぶ。該当が無い日は show 0 件。
+- show は submit フォームの `storyType=show` で投稿する（タイトルに「Show HN:」は付けない）。
+- ask と poll は自動化しない。質問文・選択肢は人間が書くもので、AI は使わない方針のため。
 
 ## ログ
 

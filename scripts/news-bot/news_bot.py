@@ -14,8 +14,8 @@ from http.cookiejar import CookieJar
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from newsbot_lib import normalize_url, parse_feed, select_entries  # noqa: E402
-from sources import SOURCES, USER_AGENT  # noqa: E402
+from newsbot_lib import is_show_title, normalize_url, parse_feed, select_entries  # noqa: E402
+from sources import SHOW_PATTERNS, SOURCES, USER_AGENT  # noqa: E402
 
 DEFAULT_STATE = Path.home() / ".local" / "state" / "hacker-noroshi-news-bot" / "posted.json"
 TIMEOUT = 30
@@ -89,11 +89,11 @@ class Site:
         self.logged_in = any(c.name == "session" for c in self.jar)
         return self.logged_in
 
-    def submit(self, title, url):
+    def submit(self, title, url, kind="story"):
         """(status, info)。通常のフォーム POST なので成功は 302 で /item/N（200 と読み替えて返す）。
         /login への 302 は未ログイン（401）。それ以外の 302 は想定外（502）。
         フォーム検証失敗は 400 / 429 の HTML（そのまま返す）。"""
-        status, headers, body = self._post("/submit", {"title": title, "url": url, "storyType": "story"})
+        status, headers, body = self._post("/submit", {"title": title, "url": url, "storyType": kind})
         if status in (302, 303):
             loc = headers.get("Location", "")
             if loc.startswith("/item/"):
@@ -158,7 +158,8 @@ def main(argv=None):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--count", type=int, default=5)
+    ap.add_argument("--count", type=int, default=4, help="合計件数（show を含む）")
+    ap.add_argument("--show-count", type=int, default=1, help="うち show の最大件数（該当が無ければ 0 件。story では埋めない）")
     ap.add_argument("--dry-run", action="store_true", help="投稿せず選定結果だけ表示")
     ap.add_argument("--check-login", action="store_true", help="ログインだけ試して終了")
     ap.add_argument("--interval-min", type=float, default=11)
@@ -187,11 +188,25 @@ def main(argv=None):
     feeds = fetch_feeds()
     affixes = {s["name"]: s.get("name_affixes", []) for s in SOURCES}
     caps = {s["name"]: s["max_per_run"] for s in SOURCES if "max_per_run" in s}
-    chosen = select_entries(feeds, args.count, seen, datetime.now(timezone.utc), affixes=affixes, caps=caps, failed=state["failed"])
+    now = datetime.now(timezone.utc)
+    kw = dict(affixes=affixes, failed=state["failed"])
+    shows = select_entries(feeds, args.show_count, seen, now, caps=caps,
+                           entry_filter=lambda e: is_show_title(e["title"], SHOW_PATTERNS), **kw)
+    for c in shows:
+        c["kind"] = "show"
+    caps_left = dict(caps)
+    for c in shows:
+        if c["source"] in caps_left:
+            caps_left[c["source"]] -= 1
+    stories = select_entries(feeds, max(args.count - args.show_count, 0),
+                             seen | {c["norm"] for c in shows}, now, caps=caps_left, **kw)
+    for c in stories:
+        c["kind"] = "story"
+    chosen = stories + shows
 
     if args.dry_run:
         for c in chosen:
-            log("DRY", f"[{c['source']}] {c['title']}", c["url"])
+            log("DRY", f"{c['kind']}\t[{c['source']}] {c['title']}", c["url"])
         log("INFO", f"選定 {len(chosen)} 件 / 既出URL {len(seen)} 件")
         return 0 if chosen else 1
     if not chosen:
@@ -211,9 +226,9 @@ def main(argv=None):
         if n > 0:
             time.sleep(args.interval_min * 60)
         for attempt in range(4):
-            status, info = site.submit(c["title"], c["url"])
+            status, info = site.submit(c["title"], c["url"], c["kind"])
             if status == 200:
-                log("POSTED", c["title"], f"{c['url']} -> {info}")
+                log("POSTED", f"{c['kind']}\t{c['title']}", f"{c['url']} -> {info}")
                 state["urls"].add(c["norm"]); ok_count += 1
                 break
             if status == 429 and attempt < 3:

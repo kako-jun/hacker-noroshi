@@ -13,3 +13,15 @@ SOURCES = [
     {"name": "Zenn", "url": "https://zenn.dev/feed", "name_affixes": ["Zenn"], "max_per_run": 1},
     {"name": "Qiita", "url": "https://qiita.com/popular-items/feed", "name_affixes": ["Qiita"], "max_per_run": 1},
 ]
+
+# 自作紹介（Show）とみなすタイトルのパターン（正規表現）。Show の候補はすべての情報源から探す。
+SHOW_PATTERNS = [
+    r"作ってみ(た|ました)",
+    r"作りました",
+    r"作成しました",
+    r"公開(しました|します|した)",
+    r"リリース(しました|します|した)",
+    r"開発(しました|した)",
+    r"(OSS|オープンソース)(として|で)?公開",
+    r"自作",
+]

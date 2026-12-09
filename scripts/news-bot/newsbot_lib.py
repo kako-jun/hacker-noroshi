@@ -114,7 +114,12 @@ def parse_feed(xml_text):
     return entries
 
 
-def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3):
+def is_show_title(title, patterns):
+    """自作紹介らしいタイトルか。"""
+    return any(re.search(p, title) for p in patterns)
+
+
+def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps=None, failed=None, max_failures=3, entry_filter=None):
     """feeds: [(source_name, entries)]。ラウンドロビンで count 件選ぶ。
     seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは新しいとみなす。
     caps: {ソース名: 1 実行あたりの最大件数}。上限に達したソースは飛ばし、他ソースが補う。
@@ -129,6 +134,8 @@ def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None, caps
         q = []
         for e in entries:
             if e["published"] is not None and e["published"] < cutoff:
+                continue
+            if entry_filter and not entry_filter(e):
                 continue
             q.append(e)
         q.sort(key=lambda e: e["published"] or now, reverse=True)
