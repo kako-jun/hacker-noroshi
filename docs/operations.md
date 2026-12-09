@@ -272,3 +272,14 @@ DROP TABLE stories_old;
   メンテナンスモードを挟む。
 - `votes.item_type` の CHECK 変更も同じパターンで行う（PRIMARY KEY (user_id, item_id, item_type) を維持）。
 - 失敗に備え、事前に `wrangler d1 export` でバックアップを取る。
+
+## ニュース自動投稿
+
+日本の IT ニュースを RSS から拾って毎日自動投稿する（`scripts/news-bot/`、詳細は [README](../scripts/news-bot/README.md)）。AI は使わず、公開タイトルとリンクをそのまま投稿する。
+
+- 投稿は運営アカウントで、通常の `/login` → `/submit` フォームと同じ経路。認証情報は環境変数 `NOROSHI_USER` / `NOROSHI_PASSWORD`（`--env-file` でも可）。リポには置かない。
+- 1 日 5 件前後。同一ユーザー 10 分間隔の制限があるため、既定で 11 分空けて投稿する（全体で約 45 分）。
+- 重複は URL で除外（ローカルの状態ファイルと、サイト側の新着 60 件の両方）。
+- 動作確認: `--dry-run`（選定のみ）、`--check-login`（ログインのみ）。
+- 毎日実行する Windows マシンでは `register-task.ps1` でタスクスケジューラーに登録する（ログオン中のみ動く）。
+- 情報源の追加・削除は `scripts/news-bot/sources.py`。

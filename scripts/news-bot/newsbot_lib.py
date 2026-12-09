@@ -1,0 +1,129 @@
+"""ニュース自動投稿の純粋関数群（ネットワークを使わない）。"""
+import re
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+
+TITLE_MAX = 80
+
+
+def normalize_url(url):
+    """utm_* 除去・フラグメント除去・末尾スラッシュ除去・ホスト小文字化。"""
+    p = urlsplit(url.strip())
+    query = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
+             if not k.lower().startswith("utm_")]
+    path = p.path.rstrip("/")
+    return urlunsplit((p.scheme.lower(), p.netloc.lower(), path, urlencode(query), ""))
+
+
+def clean_url(url):
+    """投稿用 URL。utm_* とフラグメントだけ除き、パスはそのまま。"""
+    p = urlsplit(url.strip())
+    query = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
+             if not k.lower().startswith("utm_")]
+    return urlunsplit((p.scheme, p.netloc, p.path, urlencode(query), ""))
+
+
+def strip_site_name(title, affixes):
+    t = title.strip()
+    for a in affixes:
+        for sep in ("|", "｜", "-", "－", "–", "—", ":", "："):
+            for pat in (rf"\s*{re.escape(sep)}\s*{re.escape(a)}\s*$", rf"^\s*{re.escape(a)}\s*{re.escape(sep)}\s*"):
+                t2 = re.sub(pat, "", t)
+                if t2 and t2 != t:
+                    t = t2
+        # 【ITmedia】のような括弧つき接頭辞
+        t = re.sub(rf"^[\[【(（]\s*{re.escape(a)}\s*[\]】)）]\s*", "", t)
+    return t.strip()
+
+
+def shorten_title(title, limit=TITLE_MAX):
+    t = re.sub(r"\s+", " ", title).strip()
+    if len(t) <= limit:
+        return t
+    return t[: limit - 1].rstrip() + "…"
+
+
+def _local(tag):
+    return tag.rsplit("}", 1)[-1]
+
+
+def _parse_date(s):
+    if not s:
+        return None
+    s = s.strip()
+    try:
+        d = parsedate_to_datetime(s)
+    except (TypeError, ValueError):
+        try:
+            d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d
+
+
+def parse_feed(xml_text):
+    """RSS 2.0 / RSS 1.0(RDF) / Atom を [{title, url, published(datetime|None)}] に。"""
+    root = ET.fromstring(xml_text)
+    entries = []
+    for el in root.iter():
+        if _local(el.tag) not in ("item", "entry"):
+            continue
+        title = url = date = None
+        for c in el:
+            n = _local(c.tag)
+            if n == "title":
+                title = "".join(c.itertext()).strip()
+            elif n == "link":
+                href = c.get("href")
+                if href:
+                    if c.get("rel", "alternate") == "alternate" or url is None:
+                        url = href.strip()
+                elif c.text and c.text.strip() and url is None:
+                    url = c.text.strip()
+            elif n in ("pubDate", "published", "date", "updated") and (date is None or n != "updated"):
+                date = _parse_date(c.text)
+        if title and url:
+            entries.append({"title": title, "url": url, "published": date})
+    return entries
+
+
+def select_entries(feeds, count, seen, now, max_age_hours=48, affixes=None):
+    """feeds: [(source_name, entries)]。ラウンドロビンで count 件選ぶ。
+    seen: 正規化済み URL の集合（破壊しない）。日付なしのエントリは新しいとみなす。"""
+    affixes = affixes or {}
+    cutoff = now - timedelta(hours=max_age_hours)
+    queues = []
+    for name, entries in feeds:
+        q = []
+        for e in entries:
+            if e["published"] is not None and e["published"] < cutoff:
+                continue
+            q.append(e)
+        q.sort(key=lambda e: e["published"] or now, reverse=True)
+        queues.append((name, q))
+    taken = set(seen)
+    chosen = []
+    idx = 0
+    while len(chosen) < count and any(q for _, q in queues):
+        name, q = queues[idx % len(queues)]
+        idx += 1
+        while q:
+            e = q.pop(0)
+            if not e["url"].lower().startswith(("http://", "https://")):
+                continue
+            nu = normalize_url(e["url"])
+            title = shorten_title(strip_site_name(e["title"], affixes.get(name, [])))
+            if nu in taken or not title:
+                continue
+            # 先頭が Ask HN: / Show HN: だと ask/show 扱いになるため通常投稿から除外
+            low = title.lower()
+            if low.startswith("ask hn:") or low.startswith("show hn:"):
+                continue
+            taken.add(nu)
+            chosen.append({"source": name, "title": title, "url": clean_url(e["url"]), "norm": nu})
+            break
+    return chosen

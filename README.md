@@ -140,6 +140,7 @@ npm run test:e2e:ui    # Playwright UI モード
 | [docs/architecture.md](docs/architecture.md) | 技術構成・ルート・DB スキーマ・関数一覧 |
 | [docs/operations.md](docs/operations.md) | デプロイ・DB 操作・運用手順 |
 | [docs/testing.md](docs/testing.md) | テスト構成・実行方法 |
+| [scripts/news-bot/README.md](scripts/news-bot/README.md) | ニュース自動投稿スクリプト（RSS → 投稿、AI 不使用） |
 
 ## Issue / Contributing
 
