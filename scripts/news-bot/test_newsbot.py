@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from news_bot import Site
 from newsbot_lib import normalize_url, clean_url, shorten_title, strip_site_name, parse_feed, select_entries, is_show_title
-from sources import SHOW_PATTERNS
+from sources import SHOW_PATTERNS, SOURCES
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
@@ -144,17 +144,23 @@ class _Handler(BaseHTTPRequestHandler):
 
 class TestShow(unittest.TestCase):
     def test_patterns(self):
-        for ok in ["自作の○○を作ってみた", "○○を作りました", "OSSとして公開", "v1.0をリリースしました", "アプリを開発しました"]:
+        for ok in ["自作のツールを作ってみた", "○○を作りました", "個人開発でアプリを作った話", "アプリを開発しました"]:
             self.assertTrue(is_show_title(ok, SHOW_PATTERNS), ok)
-        for ng in ["Appleのサービスで障害", "新機能が発表された", "○○の使い方"]:
+        for ng in ["Appleのサービスで障害", "Datadogがオープンソースとして公開", "新製品をリリースしました",
+                   "新サービスを公開しました", "○○の使い方"]:
             self.assertFalse(is_show_title(ng, SHOW_PATTERNS), ng)
 
+    def test_only_show_sources(self):
+        names = {s["name"] for s in SOURCES if s.get("show")}
+        self.assertEqual(names, {"Zenn", "Qiita"})
+        for n in ("Publickey", "ITmedia NEWS", "GIGAZINE"):
+            self.assertNotIn(n, names)
+
     def test_filter_selects_only_matching(self):
+        f = lambda en: is_show_title(en["title"], SHOW_PATTERNS)
         feeds = [("X", [e("普通の記事", "https://x/1"), e("ツールを作ってみた", "https://x/2")])]
-        r = select_entries(feeds, 1, set(), NOW, entry_filter=lambda en: is_show_title(en["title"], SHOW_PATTERNS))
-        self.assertEqual([c["title"] for c in r], ["ツールを作ってみた"])
-        self.assertEqual(select_entries([("X", [e("普通", "https://x/1")])], 1, set(), NOW,
-                                        entry_filter=lambda en: is_show_title(en["title"], SHOW_PATTERNS)), [])
+        self.assertEqual([c["title"] for c in select_entries(feeds, 1, set(), NOW, entry_filter=f)], ["ツールを作ってみた"])
+        self.assertEqual(select_entries([("X", [e("普通", "https://x/1")])], 1, set(), NOW, entry_filter=f), [])
 
 
 class TestSite(unittest.TestCase):

@@ -190,7 +190,8 @@ def main(argv=None):
     caps = {s["name"]: s["max_per_run"] for s in SOURCES if "max_per_run" in s}
     now = datetime.now(timezone.utc)
     kw = dict(affixes=affixes, failed=state["failed"])
-    shows = select_entries(feeds, args.show_count, seen, now, caps=caps,
+    show_names = {s["name"] for s in SOURCES if s.get("show")}
+    shows = select_entries([f for f in feeds if f[0] in show_names], args.show_count, seen, now, caps=caps,
                            entry_filter=lambda e: is_show_title(e["title"], SHOW_PATTERNS), **kw)
     for c in shows:
         c["kind"] = "show"

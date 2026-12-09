@@ -278,7 +278,7 @@ DROP TABLE stories_old;
 日本の IT ニュースを RSS から拾って毎日自動投稿する（`scripts/news-bot/`、詳細は [README](../scripts/news-bot/README.md)）。AI は使わず、公開タイトルとリンクをそのまま投稿する。
 
 - 投稿は運営アカウントで、通常の `/login` → `/submit` フォームと同じ経路。認証情報は環境変数 `NOROSHI_USER` / `NOROSHI_PASSWORD`（`--env-file` でも可）。リポには置かない。
-- 1 日の既定は合計 4 件 = story 3 件 + show 1 件（`--count` は合計、`--show-count` で show 件数）。show は自作紹介らしいタイトルの記事だけで、該当が無い日は 0 件（story で埋めない）。ask と poll は自動化しない（質問文・選択肢は人間が書くもの）。
+- 1 日の既定は合計 4 件 = story 3 件 + show 1 件（`--count` は合計、`--show-count` で show 件数）。show は個人発信（Zenn・Qiita）の自作紹介らしいタイトルの記事だけで、該当が無い日は 0 件（story で埋めない）。ask と poll は自動化しない（質問文・選択肢は人間が書くもの）。
 - 同一ユーザー 10 分間隔の制限があるため、既定で 11 分空けて投稿する（全体で約 35 分）。
 - 重複は URL で除外（ローカルの状態ファイルと、サイト側の新着 60 件の両方）。
 - 動作確認: `--dry-run`（選定のみ）、`--check-login`（ログインのみ）。

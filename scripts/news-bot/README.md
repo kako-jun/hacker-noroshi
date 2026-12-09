@@ -41,7 +41,7 @@ uv run python3 scripts/news-bot/news_bot.py --env-file ~/.config/hacker-noroshi/
 
 ## 種別
 
-- story（通常のリンク投稿）が 3 件、show が 1 件。show は、タイトルが「作ってみた／作りました／公開しました／リリースしました／開発しました／OSS として公開」等の自作紹介パターン（`sources.py` の `SHOW_PATTERNS`）に合う記事から選ぶ。該当が無い日は show 0 件。
+- story（通常のリンク投稿）が 3 件、show が 1 件。show は、タイトルが個人発信の情報源（Zenn・Qiita。`sources.py` の `show` フラグ）の記事のうち、「作ってみた／作りました／作った話／自作／開発しました／個人開発」等の自作を示す語（`SHOW_PATTERNS`）に合うものから選ぶ。企業の製品発表を拾わないため、Publickey・ITmedia・GIGAZINE は story 専用で、「公開しました」「リリース」単独は判定に使わない。該当が無い日は show 0 件。
 - show は submit フォームの `storyType=show` で投稿する（タイトルに「Show HN:」は付けない）。
 - ask と poll は自動化しない。質問文・選択肢は人間が書くもので、AI は使わない方針のため。
 
