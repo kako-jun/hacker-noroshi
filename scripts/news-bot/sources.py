@@ -23,12 +23,14 @@ SOURCES = [
 ]
 
 # 興味の限定: 個人開発の海外展開・海外への宣伝・本家 Hacker News の周辺。
-# topical でない情報源は、タイトルがいずれかに合うものだけ採用する（大文字小文字は無視）。
+# topical でない情報源（Publickey / ITmedia / GIGAZINE / Zenn /feed / Qiita 人気）は、
+# タイトルが下の明確な語に合うものだけ採用する（大文字小文字は無視）。
+# 「OSS」「オープンソース」「SaaS」単独のような広い語は入れない（SaaS は海外・収益化との併用のみ）。
 TOPIC_PATTERNS = [
-    r"個人開発", r"インディー", r"indie", r"海外展開", r"海外向け", r"海外(の|へ|に)", r"英語(化|版|圏)", r"多言語", r"グローバル",
-    r"Product ?Hunt", r"Hacker ?News", r"Show ?HN", r"Reddit", r"\bHN\b", r"スタートアップ", r"startup", r"SaaS",
-    r"収益化", r"マネタイズ", r"マーケティング", r"宣伝", r"プロモーション", r"ローンチ", r"launch", r"OSS", r"オープンソース",
-    r"Indie ?Hackers", r"サイドプロジェクト", r"side ?project", r"バズ", r"集客", r"ユーザー獲得",
+    r"個人開発", r"インディー", r"indie", r"海外展開", r"海外向け", r"海外進出", r"英語(化|版|圏向け)", r"多言語化",
+    r"Product ?Hunt", r"Hacker ?News", r"Show ?HN", r"Reddit", r"収益化", r"ローンチ", r"Indie ?Hackers",
+    r"サイドプロジェクト", r"side ?project",
+    r"SaaS.*(海外|収益化)", r"(海外|収益化).*SaaS",
 ]
 
 # 自作紹介（Show）の候補は、個人発信の情報源（"show": True）のエントリだけから探す。
@@ -40,5 +42,5 @@ SHOW_PATTERNS = [
     r"を作って",
     r"自作(した|しました|の)",
     r"開発しました",
-    r"個人開発",
+    r"個人開発した(OSS|アプリ|サービス|ツール)",
 ]

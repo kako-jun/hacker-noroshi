@@ -44,7 +44,7 @@ uv run python3 scripts/news-bot/news_bot.py --env-file ~/.config/hacker-noroshi/
 
 ## 興味の限定
 
-収集対象は「個人開発の海外展開・海外への宣伝・本家 Hacker News の周辺」に限る。`sources.py` の `TOPIC_PATTERNS`（個人開発／インディー／海外展開／英語化／Product Hunt／Hacker News／Show HN／Reddit／スタートアップ／SaaS／収益化／宣伝／ローンチ／OSS 等、日英）に合うタイトルだけを story・show とも採用する。ただし Zenn のトピック別フィード・Qiita の個人開発タグ・はてなブックマークの個人開発検索のように、情報源自体がテーマで絞られているもの（`topical: True`）は確認を省く。適合しなければ件数を減らし、無関係な一般 IT ニュースでは埋めない。`--max-age-hours` で対象期間を変えられる（既定 48）。
+収集対象は「個人開発の海外展開・海外への宣伝・本家 Hacker News の周辺」に限る。`sources.py` の `TOPIC_PATTERNS`（個人開発／インディー／海外展開／海外向け／英語化／多言語化／Product Hunt／Hacker News／Show HN／Reddit／収益化／ローンチ 等の明確な語。SaaS は海外・収益化との併用のみで、「OSS」「オープンソース」単独は不可）に合うタイトルだけを story・show とも採用する。トピック適合は topical でない情報源（Publickey・ITmedia・GIGAZINE・Zenn の /feed・Qiita 人気）にだけ効く。Zenn のトピック別フィード・Qiita の個人開発タグ・はてなブックマークの個人開発検索のように、情報源自体がテーマで絞られているもの（`topical: True`）は確認を省く。適合しなければ件数を減らし、無関係な一般 IT ニュースでは埋めない。`--max-age-hours` で対象期間を変えられる（既定 48）。
 
 ## 種別
 

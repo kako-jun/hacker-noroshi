@@ -147,10 +147,11 @@ class _Handler(BaseHTTPRequestHandler):
 
 class TestShow(unittest.TestCase):
     def test_patterns(self):
-        for ok in ["自作のツールを作ってみた", "○○を作りました", "個人開発でアプリを作った話", "アプリを開発しました", "仕組みを作ったので公開", "CLIを作って運用している", "自作しました"]:
+        for ok in ["自作のツールを作ってみた", "○○を作りました", "個人開発したOSSが使われていた話", "アプリを開発しました", "仕組みを作ったので公開", "CLIを作って運用している", "自作しました"]:
             self.assertTrue(is_show_title(ok, SHOW_PATTERNS), ok)
         for ng in ["Appleのサービスで障害", "Datadogがオープンソースとして公開", "新製品をリリースしました",
-                   "新サービスを公開しました", "○○の使い方", "自作PCの市場が縮小"]:
+                   "新サービスを公開しました", "○○の使い方", "自作PCの市場が縮小",
+                   "校正ツールを5つ、料金と使い勝手で比べた｜個人開発したWebサイト校正ツール「fuSen」第二十二話"]:
             self.assertFalse(is_show_title(ng, SHOW_PATTERNS), ng)
 
     def test_only_show_sources(self):
@@ -169,9 +170,11 @@ class TestShow(unittest.TestCase):
 
 class TestTopic(unittest.TestCase):
     def test_topic(self):
-        for ok in ["個人開発のサービスを海外展開した", "Product Huntに出した", "Show HN の反応", "SaaSの収益化"]:
+        for ok in ["個人開発のサービスを海外展開した", "Product Huntに出した", "Show HN の反応", "SaaSの収益化", "SaaSを海外展開"]:
             self.assertTrue(is_topic_title(ok, TOPIC_PATTERNS), ok)
-        for ng in ["Appleのサービスで障害", "Linuxの脆弱性が発見される"]:
+        for ng in ["Appleのサービスで障害", "Linuxの脆弱性が発見される",
+                   "PostgreSQLの大規模処理を支える「PG Proxy」、Datadogがオープンソースとして公開",
+                   "SaaS管理「applog」に不正アクセス 連携サービスのID・パスやAPIキーなど漏えい", "OSSの新バージョン"]:
             self.assertFalse(is_topic_title(ng, TOPIC_PATTERNS), ng)
 
     def test_filter_topic(self):
