@@ -110,6 +110,8 @@ wrangler d1 execute hacker-noroshi-db --remote --file=db/migrations/2026-05-reco
 
 ### #194 pool / invited（本番反映手順）
 
+> **重要: 本マイグレーションはコードのマージ（デプロイ）前に本番 D1 へ適用すること。** コードが先にデプロイされると `in_pool` カラム不存在で /・/pool・/invited が SQL エラーになる（#109 の前例）。
+
 `stories` に pool（second-chance pool）/ invited 用のカラムとインデックスを追加する。
 
 ```bash
