@@ -4,6 +4,7 @@
 	import { timeAgo, extractDomain, isNewUser } from '$lib/ranking';
 	import { canFlagStory, shouldShowPollTag, postHideToggle, type UserLike } from '$lib/storyActions';
 	import { assistHint } from '$lib/assist';
+	import { christmasRankClass } from '$lib/christmas';
 	import {
 		hasLegacyStoryTypePrefix,
 		label,
@@ -78,6 +79,9 @@
 	let canFlag = $derived(canFlagStory(user, story));
 	let showPollTag = $derived(shouldShowPollTag(story, forcePollTag));
 	let locale = $derived(normalizeLocale(page.data.locale as string | undefined));
+	// 本家 HN のクリスマス仕様（#192）。layout の SSR 判定（page.data.christmas）に従い、
+	// 順位番号だけ赤・緑交互にする。rank が無い一覧では christmasRankClass が空を返す。
+	let christmas = $derived(page.data.christmas === true);
 	// 解説文の言語は UI 言語と独立（2026-12-05）。ヒントだけ assistLocale で引く。
 	let assistLocale = $derived(normalizeLocale(page.data.assistLocale as string | undefined));
 
@@ -180,7 +184,7 @@
 
 <div class="story-item">
 	{#if rank !== null && rank !== undefined}
-		<span class="story-rank">{rank}.</span>
+		<span class="story-rank {christmasRankClass(rank, christmas)}">{rank}.</span>
 	{/if}
 	<span class="story-vote">
 		<button class="upvote" class:voted onclick={vote} aria-label="upvote">

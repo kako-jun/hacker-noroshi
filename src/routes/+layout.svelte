@@ -120,7 +120,7 @@
 </svelte:head>
 
 <div class="hn-page" class:assist-on={assistOn}>
-	<header class="hn-header" class:logged-in={!!data.user}>
+	<header class="hn-header" class:logged-in={!!data.user} class:christmas={data.christmas}>
 		<div class="hn-header-left">
 			<a href="/" class="hn-header-logo"><img src="/icon-header.webp" alt="ハッカーのろし" width="18" height="18" /></a>
 			<div class="hn-header-titlenav">
