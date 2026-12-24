@@ -32,6 +32,14 @@ CREATE TABLE IF NOT EXISTS stories (
   comment_count INTEGER NOT NULL DEFAULT 0,
   type TEXT NOT NULL DEFAULT 'story' CHECK (type IN ('story', 'ask', 'show', 'poll')),
   dead INTEGER NOT NULL DEFAULT 0,
+  -- pool / invited (#194)。本家 HN の second-chance pool と invited 相当。
+  -- in_pool=1 の story は /pool に pooled_at 降順で並び、フロントページ1ページ目の
+  -- 末尾にもランダムで最大3件差し込まれる。invited=1 は再投稿への招待済みを表し、
+  -- /invited に invited_at 降順で並ぶ。いずれも管理者（is_admin=1）のみが API 経由で操作する。
+  in_pool INTEGER NOT NULL DEFAULT 0,
+  pooled_at TEXT,
+  invited INTEGER NOT NULL DEFAULT 0,
+  invited_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
@@ -136,6 +144,8 @@ CREATE INDEX IF NOT EXISTS idx_favorites_user_id ON favorites(user_id);
 CREATE INDEX IF NOT EXISTS idx_stories_created_at ON stories(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_stories_type ON stories(type);
 CREATE INDEX IF NOT EXISTS idx_stories_user_id ON stories(user_id);
+CREATE INDEX IF NOT EXISTS idx_stories_in_pool ON stories(in_pool, pooled_at DESC);
+CREATE INDEX IF NOT EXISTS idx_stories_invited ON stories(invited, invited_at DESC);
 CREATE INDEX IF NOT EXISTS idx_comments_story_id ON comments(story_id);
 CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id);
 CREATE INDEX IF NOT EXISTS idx_comments_user_id ON comments(user_id);

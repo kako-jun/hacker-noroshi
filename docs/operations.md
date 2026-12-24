@@ -108,6 +108,27 @@ D1 にはマイグレーション機構が無いので、`db/schema.sql` を編�
 wrangler d1 execute hacker-noroshi-db --remote --file=db/migrations/2026-05-recovery.sql
 ```
 
+### #194 pool / invited（本番反映手順）
+
+`stories` に pool（second-chance pool）/ invited 用のカラムとインデックスを追加する。
+
+```bash
+wrangler d1 execute hacker-noroshi-db --remote --file=db/migrations/2026-12-pool-invited.sql
+```
+
+個別に流す場合:
+
+```bash
+wrangler d1 execute hacker-noroshi-db --remote --command "ALTER TABLE stories ADD COLUMN in_pool INTEGER NOT NULL DEFAULT 0"
+wrangler d1 execute hacker-noroshi-db --remote --command "ALTER TABLE stories ADD COLUMN pooled_at TEXT"
+wrangler d1 execute hacker-noroshi-db --remote --command "ALTER TABLE stories ADD COLUMN invited INTEGER NOT NULL DEFAULT 0"
+wrangler d1 execute hacker-noroshi-db --remote --command "ALTER TABLE stories ADD COLUMN invited_at TEXT"
+wrangler d1 execute hacker-noroshi-db --remote --command "CREATE INDEX IF NOT EXISTS idx_stories_in_pool ON stories(in_pool, pooled_at DESC)"
+wrangler d1 execute hacker-noroshi-db --remote --command "CREATE INDEX IF NOT EXISTS idx_stories_invited ON stories(invited, invited_at DESC)"
+```
+
+ローカル開発 DB にも `--local` で同じコマンドを流す。
+
 ### #17 フラグ・モデレーション（2026-04 適用）
 
 ```bash

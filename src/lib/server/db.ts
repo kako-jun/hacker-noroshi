@@ -19,6 +19,10 @@ export interface StoryRow {
 	comment_count: number;
 	type: string;
 	dead: number;
+	in_pool: number;
+	pooled_at: string | null;
+	invited: number;
+	invited_at: string | null;
 	created_at: string;
 	username: string;
 	user_created_at: string;
@@ -1281,5 +1285,86 @@ export async function getPolls(
 		LIMIT ? OFFSET ?
 	`;
 	const result = await db.prepare(sql).bind(limit, offset).all<StoryRow>();
+	return result.results;
+}
+
+// ===== pool / invited (#194) =====
+//
+// 本家 HN の second-chance pool と invited 相当。選出は管理者（is_admin=1）のみが
+// /api/pool・/api/invite 経由で行う（検証は API 側）。ここは読み取り専用ヘルパー。
+
+// /pool 用。in_pool=1 の story を pooled_at 降順で返す。
+export async function getPoolStories(
+	db: D1Database,
+	page: number = 1,
+	limit: number = 30,
+	showdead: boolean = false
+): Promise<StoryRow[]> {
+	const offset = (page - 1) * limit;
+	const deadFilter = showdead ? '' : 'AND s.dead = 0';
+	const sql = `
+		SELECT s.*, u.username, u.created_at as user_created_at, u.deleted as user_deleted, ${STORY_FLAG_COUNT_SQL}
+		FROM stories s
+		JOIN users u ON s.user_id = u.id
+		WHERE s.in_pool = 1 ${deadFilter}
+		ORDER BY s.pooled_at DESC
+		LIMIT ? OFFSET ?
+	`;
+	const result = await db.prepare(sql).bind(limit, offset).all<StoryRow>();
+	return result.results;
+}
+
+// /invited 用。invited=1 の story を invited_at 降順で返す。
+export async function getInvitedStories(
+	db: D1Database,
+	page: number = 1,
+	limit: number = 30,
+	showdead: boolean = false
+): Promise<StoryRow[]> {
+	const offset = (page - 1) * limit;
+	const deadFilter = showdead ? '' : 'AND s.dead = 0';
+	const sql = `
+		SELECT s.*, u.username, u.created_at as user_created_at, u.deleted as user_deleted, ${STORY_FLAG_COUNT_SQL}
+		FROM stories s
+		JOIN users u ON s.user_id = u.id
+		WHERE s.invited = 1 ${deadFilter}
+		ORDER BY s.invited_at DESC
+		LIMIT ? OFFSET ?
+	`;
+	const result = await db.prepare(sql).bind(limit, offset).all<StoryRow>();
+	return result.results;
+}
+
+// フロントページ差し込み用。in_pool=1 の story から、除外 id（表示中・hidden 等）を
+// 除いてランダムに最大 limit 件返す。dead は showdead のときだけ含める。
+export async function getRandomPoolStories(
+	db: D1Database,
+	options: {
+		excludeIds?: number[];
+		limit?: number;
+		showdead?: boolean;
+	} = {}
+): Promise<StoryRow[]> {
+	const { excludeIds = [], limit = 3, showdead = false } = options;
+	const conds: string[] = ['s.in_pool = 1'];
+	const params: (string | number)[] = [];
+	if (!showdead) {
+		conds.push('s.dead = 0');
+	}
+	if (excludeIds.length > 0) {
+		const placeholders = excludeIds.map(() => '?').join(',');
+		conds.push(`s.id NOT IN (${placeholders})`);
+		params.push(...excludeIds);
+	}
+	const sql = `
+		SELECT s.*, u.username, u.created_at as user_created_at, u.deleted as user_deleted, ${STORY_FLAG_COUNT_SQL}
+		FROM stories s
+		JOIN users u ON s.user_id = u.id
+		WHERE ${conds.join(' AND ')}
+		ORDER BY RANDOM()
+		LIMIT ?
+	`;
+	params.push(limit);
+	const result = await db.prepare(sql).bind(...params).all<StoryRow>();
 	return result.results;
 }
