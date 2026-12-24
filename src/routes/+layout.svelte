@@ -81,6 +81,8 @@
 		'/highlights': 'highlights',
 		'/newpoll': 'newpoll',
 		'/polls': 'polls',
+		'/pool': 'pool',
+		'/invited': 'invited',
 		'/leaders': 'leaders',
 		'/lists': 'lists',
 		'/from': 'from',

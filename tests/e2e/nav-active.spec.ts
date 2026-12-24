@@ -33,6 +33,18 @@ test.describe('nav active + topright', () => {
 		await expect(page.locator('.topright')).toHaveCount(0);
 	});
 
+	test('/pool: nav 内 active 無し / topright が "pool" (#197)', async ({ page }) => {
+		await page.goto('/pool');
+		await expect(page.locator('.hn-header-nav a[aria-current="page"]')).toHaveCount(0);
+		await expect(page.locator('.topright')).toHaveText('pool');
+	});
+
+	test('/invited: nav 内 active 無し / topright が "invited" (#197)', async ({ page }) => {
+		await page.goto('/invited');
+		await expect(page.locator('.hn-header-nav a[aria-current="page"]')).toHaveCount(0);
+		await expect(page.locator('.topright')).toHaveText('invited');
+	});
+
 	test('/login: topright ラベルなし（header-right の login と重複回避）', async ({ page }) => {
 		await page.goto('/login');
 		await expect(page.locator('.topright')).toHaveCount(0);
