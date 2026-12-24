@@ -33,6 +33,11 @@ Hardcoded CSS values. No variables, no tokens.
 | Light gray | `#9a9a9a` | Inactive upvote arrow              |
 | Red       | `#ff0000` | Error messages                     |
 | White     | `#ffffff` | Header text, logo border, body/outer frame (PC: shown around the 85% container) |
+| Dark red  | `#8b0000` | Christmas only (#192): header bg on Dec 25 UTC |
+| Christmas red | `#c80000` | Christmas only (#192): odd story rank numbers on Dec 25 UTC |
+| Christmas green | `#008000` | Christmas only (#192): even story rank numbers on Dec 25 UTC |
+
+Christmas colors (#192): canonical values live in `src/lib/christmas.ts`. HN's exact hex values are not documented, so these were sampled from the approved mock's actual pixels.
 
 Links: `#000000` (unvisited), `#828282` (visited). Hover: underline only.
 

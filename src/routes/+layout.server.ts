@@ -1,5 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import { resolveSettings, SETTINGS_COOKIE } from '$lib/settings';
+import { isChristmasDayUTC } from '$lib/christmas';
 
 export const load: LayoutServerLoad = async ({ locals, cookies, request }) => {
 	// 設定は単一の settings cookie に集約（ui / assist / assistLang）。
@@ -17,6 +18,9 @@ export const load: LayoutServerLoad = async ({ locals, cookies, request }) => {
 		// アシストモード（#140）。SSR でこの値からクラスを付け、初期描画のフラッシュを防ぐ。
 		assist: settings.assist,
 		// 解説（アシスト文）の言語。UI 言語とは独立（2026-12-05）。
-		assistLocale: settings.assistLang
+		assistLocale: settings.assistLang,
+		// 本家 HN のクリスマス仕様（#192）。12/25 UTC の間だけ true。
+		// SSR で評価して初期描画から切り替える（クライアント判定のみだとフラッシュする）。
+		christmas: isChristmasDayUTC(new Date())
 	};
 };
