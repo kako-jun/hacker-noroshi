@@ -5,8 +5,8 @@ import { nowIsoSeconds } from '$lib/format';
 
 // invite 選出 (#194)。本家 HN の invited 相当（見過ごされたリンクを再投稿へ招待する）。
 // 管理者（is_admin=1）のみ。一方向のみ: invited=1 / invited_at を設定し、解除はしない。
-// 既に招待済みの場合は invited_at を保持したまま成功を返す（冪等）。
-// 対象は story のみ。dead な story は招待できない。
+// 既に招待済みの場合は invited_at を保持したまま成功を返す（冪等。dead 化した後でも同様）。
+// 対象は story のみ。新規の招待は dead な story にはできない。
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	if (!locals.user) {
 		return json({ error: 'Not authenticated' }, { status: 401 });
@@ -17,10 +17,15 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	const db = getDB(platform);
-	const body = (await request.json()) as { itemId: unknown };
-	const itemId = Number(body.itemId);
+	let itemId: unknown;
+	try {
+		const body = (await request.json()) as { itemId?: unknown } | null;
+		itemId = body?.itemId;
+	} catch {
+		return json({ error: 'Invalid itemId' }, { status: 400 });
+	}
 
-	if (!Number.isInteger(itemId) || itemId <= 0) {
+	if (typeof itemId !== 'number' || !Number.isInteger(itemId) || itemId <= 0) {
 		return json({ error: 'Invalid itemId' }, { status: 400 });
 	}
 
@@ -28,11 +33,11 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	if (!story) {
 		return json({ error: 'Item not found' }, { status: 404 });
 	}
-	if (story.dead) {
-		return json({ error: 'Cannot invite a dead item' }, { status: 400 });
-	}
 
 	if (story.invited !== 1) {
+		if (story.dead) {
+			return json({ error: 'Cannot invite a dead item' }, { status: 400 });
+		}
 		await db
 			.prepare('UPDATE stories SET invited = 1, invited_at = ? WHERE id = ?')
 			.bind(nowIsoSeconds(), itemId)

@@ -273,14 +273,15 @@ hide / un-hide のクライアント呼び出し（`POST /api/hide` のトグル
 
 - 管理者（`is_admin = 1`）のみが、story を pool に入れたり外したりできる（選出者は管理者のみに限定する。本家 HN で選出が編集側の行為であることに倣う）
 - 操作は `/item/{id}` のアクション行の **pool / unpool** リンク（管理者ログイン時のみ表示）から `POST /api/pool` を呼ぶ。トグル式で、`in_pool` の切替と同時に `pooled_at` を設定 / クリアする
-- 非管理者は API を直接叩いても 403。dead な story は pool に入れられない
+- 非管理者は API を直接叩いても 403。dead な story は pool に入れられない。ただし、既に pool 入りの story を外す（unpool）操作は dead でも許可する（dead 化した story を pool から掃除できるようにするため）
+- `/item/{id}` のリンク表示条件: story が dead の場合、管理者向けリンクは **pool**（追加）と **invite** を出さず、`in_pool = 1` のときだけ **unpool** を出す。dead でない場合は従来どおり pool / unpool と invite（未招待時）を出す
 - pool 入りの story は `/pool` に `pooled_at` 降順で並ぶ（dead は `showdead` 設定に従う）
 - フロントページへの差し込み: **1ページ目のときだけ**、通常ランキングの表示30件の末尾に pool 投稿を最大3件ランダムで追加する。表示中の story・ログイン中ユーザーが hidden した story は除外し、dead は `showdead` のときだけ含める。通常ランキングの順序には一切干渉しない（差し込みは末尾への追加のみ）
 
 **invited（再投稿への招待）**
 
 - 管理者のみが、story を invited にできる。操作は `/item/{id}` のアクション行の **invite** リンク（管理者ログイン時・未招待時のみ表示）から `POST /api/invite` を呼ぶ
-- invite は一方向のみ（解除はない）。`invited = 1` と `invited_at` を設定する。dead な story は招待できない
+- invite は一方向のみ（解除はない）。`invited = 1` と `invited_at` を設定する。dead な story は新規に招待できない。ただし、既に `invited = 1` の story への invite は dead でも冪等に成功する（`invited_at` は保持する）
 - invited の story は `/invited` に `invited_at` 降順で並ぶ（dead は `showdead` 設定に従う）
 
 **Lists への掲載**

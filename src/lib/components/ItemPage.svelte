@@ -544,9 +544,16 @@
 			keys.push('item.flag');
 		}
 		if (data.user?.is_admin === 1) {
-			keys.push(storyInPool === 1 ? 'item.unpool' : 'item.pool');
-			if (storyInvited !== 1) {
-				keys.push('item.invite');
+			if (storyDead === 1) {
+				// dead のときは pool 追加・invite を出さず、外す（unpool）だけ出す（#194）
+				if (storyInPool === 1) {
+					keys.push('item.unpool');
+				}
+			} else {
+				keys.push(storyInPool === 1 ? 'item.unpool' : 'item.pool');
+				if (storyInvited !== 1) {
+					keys.push('item.invite');
+				}
 			}
 		}
 		return keys;
@@ -906,9 +913,16 @@
 				| <a href="#vouch" title={tooltipJa('vouch')} onclick={(e) => { e.preventDefault(); vouchStory(); }}>vouch</a>
 			{/if}
 			{#if data.user?.is_admin === 1}
-				| <a href="#pool" title={tooltipJa(storyInPool === 1 ? 'un-pool' : 'pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>{storyInPool === 1 ? 'unpool' : 'pool'}</a>
-				{#if storyInvited !== 1}
-					| <a href="#invite" title={tooltipJa('invite')} onclick={(e) => { e.preventDefault(); inviteStory(); }}>invite</a>
+				{#if storyDead === 1}
+					<!-- dead のときは pool 追加・invite を出さず、外す（unpool）だけ出す（#194） -->
+					{#if storyInPool === 1}
+						| <a href="#pool" title={tooltipJa('un-pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>unpool</a>
+					{/if}
+				{:else}
+					| <a href="#pool" title={tooltipJa(storyInPool === 1 ? 'un-pool' : 'pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>{storyInPool === 1 ? 'unpool' : 'pool'}</a>
+					{#if storyInvited !== 1}
+						| <a href="#invite" title={tooltipJa('invite')} onclick={(e) => { e.preventDefault(); inviteStory(); }}>invite</a>
+					{/if}
 				{/if}
 			{/if}
 			| <a href="#comments">{data.comments.length} comment{data.comments.length !== 1 ? "s" : ""}</a>
