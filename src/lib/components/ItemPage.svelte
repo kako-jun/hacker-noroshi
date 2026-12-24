@@ -71,6 +71,8 @@
 	let localStoryHidden = $state<boolean | null>(null);
 	let localTargetCommentFlagged = $state<boolean | null>(null);
 	let localStoryDead = $state<number | null>(null);
+	let localStoryInPool = $state<number | null>(null);
+	let localStoryInvited = $state<number | null>(null);
 	let localTargetCommentDead = $state<number | null>(null);
 	// poll: ローカル状態。サーバーから来た投票済みID Set を初期値に持ち、トグルで更新する。
 	let localPollVotedOptionIds = $state<Set<number> | null>(null);
@@ -183,6 +185,49 @@
 		}
 	}
 
+	// pool 選出トグル（#194）。管理者のみ表示。vouch と同じく成功後に invalidateAll で追従させる。
+	async function poolStory() {
+		if (!data.user) {
+			window.location.href = '/login';
+			return;
+		}
+		if (data.mode !== 'story') return;
+		const res = await fetch('/api/pool', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ itemId: data.story.id })
+		});
+		if (res.ok) {
+			const result: { pooled: boolean } = await res.json();
+			localStoryInPool = result.pooled ? 1 : 0;
+			await invalidateAll();
+		} else {
+			const result = (await res.json()) as { error?: string };
+			alert(result.error || 'Pool failed');
+		}
+	}
+
+	// invite 選出（#194）。管理者のみ表示。一方向（解除なし）。
+	async function inviteStory() {
+		if (!data.user) {
+			window.location.href = '/login';
+			return;
+		}
+		if (data.mode !== 'story') return;
+		const res = await fetch('/api/invite', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ itemId: data.story.id })
+		});
+		if (res.ok) {
+			localStoryInvited = 1;
+			await invalidateAll();
+		} else {
+			const result = (await res.json()) as { error?: string };
+			alert(result.error || 'Invite failed');
+		}
+	}
+
 	async function vouchTargetComment() {
 		if (!data.user) {
 			window.location.href = '/login';
@@ -227,6 +272,8 @@
 	let storyFlagged = $derived(localStoryFlagged ?? (data.mode === 'story' ? data.storyFlagged : false));
 	let storyHidden = $derived(localStoryHidden ?? (data.mode === 'story' ? (data.storyHidden ?? false) : false));
 	let storyDead = $derived(localStoryDead ?? (data.mode === 'story' ? data.story.dead : 0));
+	let storyInPool = $derived(localStoryInPool ?? (data.mode === 'story' ? data.story.in_pool : 0));
+	let storyInvited = $derived(localStoryInvited ?? (data.mode === 'story' ? data.story.invited : 0));
 	let targetCommentFlagged = $derived(localTargetCommentFlagged ?? (data.mode === 'comment' ? data.commentFlagged : false));
 	let targetCommentDead = $derived(localTargetCommentDead ?? (data.mode === 'comment' ? data.targetComment.dead : 0));
 	let commentVoteStatesFromServer = $derived(data.commentVoteStates as Record<number, 'up' | 'down'>);
@@ -495,6 +542,12 @@
 		}
 		if (canFlagItem(data.story.user_id)) {
 			keys.push('item.flag');
+		}
+		if (data.user?.is_admin === 1) {
+			keys.push(storyInPool === 1 ? 'item.unpool' : 'item.pool');
+			if (storyInvited !== 1) {
+				keys.push('item.invite');
+			}
 		}
 		return keys;
 	});
@@ -851,6 +904,12 @@
 			{/if}
 			{#if canFlagItem(data.story.user_id) && storyDead === 1}
 				| <a href="#vouch" title={tooltipJa('vouch')} onclick={(e) => { e.preventDefault(); vouchStory(); }}>vouch</a>
+			{/if}
+			{#if data.user?.is_admin === 1}
+				| <a href="#pool" title={tooltipJa(storyInPool === 1 ? 'un-pool' : 'pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>{storyInPool === 1 ? 'unpool' : 'pool'}</a>
+				{#if storyInvited !== 1}
+					| <a href="#invite" title={tooltipJa('invite')} onclick={(e) => { e.preventDefault(); inviteStory(); }}>invite</a>
+				{/if}
 			{/if}
 			| <a href="#comments">{data.comments.length} comment{data.comments.length !== 1 ? "s" : ""}</a>
 		</div>
