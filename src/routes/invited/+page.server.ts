@@ -5,8 +5,9 @@ export const load: PageServerLoad = async ({ url, platform, locals }) => {
 	const db = getDB(platform);
 	const page = parseInt(url.searchParams.get('p') || '1', 10);
 	const showdead = locals.user?.showdead === 1;
-	// 60件取得して hidden 除外後にも 30件埋まる確率を上げる（noobstories と同パターン）
-	let stories = await getInvitedStories(db, page, 60, showdead);
+	// 先頭から累積取得（page=1・limit=page*60）し、hidden フィルタ後に表示ウィンドウを切る。
+	// 関数内 offset でページ単位に取得すると、フィルタで欠けた分だけ後続ページに欠落が出る。
+	let stories = await getInvitedStories(db, 1, page * 60, showdead);
 
 	let votedIds: Set<number> = new Set();
 	let hiddenIds: Set<number> = new Set();
@@ -20,8 +21,8 @@ export const load: PageServerLoad = async ({ url, platform, locals }) => {
 		stories = stories.filter((s) => !hiddenIds.has(s.id));
 	}
 
-	const hasMore = stories.length > 30;
-	stories = stories.slice(0, 30);
+	const hasMore = stories.length > page * 30;
+	stories = stories.slice((page - 1) * 30, page * 30);
 
 	return {
 		stories,

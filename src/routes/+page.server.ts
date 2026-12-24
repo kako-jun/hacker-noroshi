@@ -19,12 +19,14 @@ export const load: PageServerLoad = async ({ url, platform, locals }) => {
 		stories = stories.filter((s) => !hiddenIds.has(s.id)).slice(0, 30);
 	}
 
-	// pool 差し込み (#194): 1ページ目のときだけ、通常ランキングの表示30件の末尾に
+	// pool 差し込み (#194): 1ページ目のときだけ、通常ランキングの表示分の末尾に
 	// pool 投稿を最大3件ランダムで追加する。通常ランキングの順序には干渉しない。
-	// More リンクの有無は差し込み前の表示件数で判定する（hasMore）。
-	let hasMore = stories.length === 30;
+	// 差し込みは純粋な追加: 通常分は pool の有無で減らさない（ログイン中は既に
+	// 30件に slice 済み、未ログイン時は取得分そのまま最大60件）。
+	// More リンクの有無（hasMore）は差し込み前の stories 件数で確定させる。
+	const hasMore = stories.length === 30;
 	if (page === 1) {
-		const displayed = stories.slice(0, 30);
+		const displayed = stories;
 		const excludeIds = [...displayed.map((s) => s.id), ...hiddenIds];
 		const poolStories = await getRandomPoolStories(db, { excludeIds, limit: 3, showdead });
 		if (poolStories.length > 0) {
@@ -36,7 +38,6 @@ export const load: PageServerLoad = async ({ url, platform, locals }) => {
 				for (const id of poolVotedIds) votedIds.add(id);
 				for (const id of poolFlaggedIds) flaggedIds.add(id);
 			}
-			hasMore = displayed.length === 30;
 			stories = [...displayed, ...poolStories];
 		}
 	}
