@@ -27,8 +27,15 @@ export const load: PageServerLoad = async ({ url, platform, locals }) => {
 	const hasMore = stories.length === 30;
 	if (page === 1) {
 		const displayed = stories;
-		const excludeIds = [...displayed.map((s) => s.id), ...hiddenIds];
-		const poolStories = await getRandomPoolStories(db, { excludeIds, limit: 3, showdead });
+		// excludeIds は表示分 id のみ（ログイン時30件）。hidden の除外は
+		// excludeHiddenForUserId のサブクエリに任せる（バインド上限対策・#194 M1）。
+		const excludeIds = displayed.map((s) => s.id);
+		const poolStories = await getRandomPoolStories(db, {
+			excludeIds,
+			excludeHiddenForUserId: locals.user?.id,
+			limit: 3,
+			showdead
+		});
 		if (poolStories.length > 0) {
 			if (locals.user) {
 				const [poolVotedIds, poolFlaggedIds] = await Promise.all([

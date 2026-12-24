@@ -9,20 +9,25 @@ export const load: PageServerLoad = async ({ url, platform, locals }) => {
 	// 関数内 offset でページ単位に取得すると、フィルタで欠けた分だけ後続ページに欠落が出る。
 	let stories = await getPoolStories(db, 1, page * 60, showdead);
 
-	let votedIds: Set<number> = new Set();
 	let hiddenIds: Set<number> = new Set();
-	let flaggedIds: Set<number> = new Set();
 	if (locals.user) {
-		[votedIds, hiddenIds, flaggedIds] = await Promise.all([
-			getVotedStoryIds(db, locals.user.id, stories.map((s) => s.id)),
-			getHiddenStoryIds(db, locals.user.id),
-			getFlaggedItemIds(db, locals.user.id, stories.map((s) => s.id), 'story')
-		]);
+		hiddenIds = await getHiddenStoryIds(db, locals.user.id);
 		stories = stories.filter((s) => !hiddenIds.has(s.id));
 	}
 
 	const hasMore = stories.length > page * 30;
 	stories = stories.slice((page - 1) * 30, page * 30);
+
+	// voted / flagged は表示ウィンドウ分（最大30件）の id だけ取得する。
+	// 累積取得した全件分を取得すると D1 のバインド上限（100/クエリ）を超え得る（#194 M1）。
+	let votedIds: Set<number> = new Set();
+	let flaggedIds: Set<number> = new Set();
+	if (locals.user) {
+		[votedIds, flaggedIds] = await Promise.all([
+			getVotedStoryIds(db, locals.user.id, stories.map((s) => s.id)),
+			getFlaggedItemIds(db, locals.user.id, stories.map((s) => s.id), 'story')
+		]);
+	}
 
 	return {
 		stories,

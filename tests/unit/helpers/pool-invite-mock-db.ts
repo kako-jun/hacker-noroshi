@@ -107,6 +107,14 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 			let rows = stories.filter((r) => r.in_pool === 1);
 			rows = deadFiltered(rows, s);
 			rows = rows.filter((r) => !excludeIds.includes(r.id));
+			// hidden 除外サブクエリ（#194 M1）: NOT IN の直後に user_id のバインドが続く
+			if (/s\.id NOT IN \(SELECT story_id FROM hidden WHERE user_id = \?\)/i.test(s)) {
+				const hiddenUserId = params[excludeCount] as number;
+				const hiddenIds = hidden
+					.filter((h) => h.user_id === hiddenUserId)
+					.map((h) => h.story_id);
+				rows = rows.filter((r) => !hiddenIds.includes(r.id));
+			}
 			const out = rows.slice(0, limit).map(enrich);
 			return { all: out, first: out[0] ?? null };
 		}

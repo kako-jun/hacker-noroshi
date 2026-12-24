@@ -1335,17 +1335,21 @@ export async function getInvitedStories(
 	return result.results;
 }
 
-// フロントページ差し込み用。in_pool=1 の story から、除外 id（表示中・hidden 等）を
+// フロントページ差し込み用。in_pool=1 の story から、除外 id（表示中等）を
 // 除いてランダムに最大 limit 件返す。dead は showdead のときだけ含める。
+// hidden の除外は excludeHiddenForUserId でサブクエリ化する: hidden 全件を
+// NOT IN のバインドパラメータに展開すると D1 のバインド上限（100/クエリ）を
+// 超え得るため、id の列挙では渡さない（#194 レビュー M1）。
 export async function getRandomPoolStories(
 	db: D1Database,
 	options: {
 		excludeIds?: number[];
+		excludeHiddenForUserId?: number;
 		limit?: number;
 		showdead?: boolean;
 	} = {}
 ): Promise<StoryRow[]> {
-	const { excludeIds = [], limit = 3, showdead = false } = options;
+	const { excludeIds = [], excludeHiddenForUserId, limit = 3, showdead = false } = options;
 	const conds: string[] = ['s.in_pool = 1'];
 	const params: (string | number)[] = [];
 	if (!showdead) {
@@ -1355,6 +1359,10 @@ export async function getRandomPoolStories(
 		const placeholders = excludeIds.map(() => '?').join(',');
 		conds.push(`s.id NOT IN (${placeholders})`);
 		params.push(...excludeIds);
+	}
+	if (excludeHiddenForUserId !== undefined) {
+		conds.push('s.id NOT IN (SELECT story_id FROM hidden WHERE user_id = ?)');
+		params.push(excludeHiddenForUserId);
 	}
 	const sql = `
 		SELECT s.*, u.username, u.created_at as user_created_at, u.deleted as user_deleted, ${STORY_FLAG_COUNT_SQL}
