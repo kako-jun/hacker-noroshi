@@ -195,7 +195,7 @@ score = (points - 1) / (hours_since_post + 2) ^ 1.8
 - `/user/[id]/hidden` で自分が hide した一覧を確認・un-hide 可能
 - API: `POST /api/hide`（toggle 式。再度クリックで un-hide。対象 story が存在しないと 404、未ログインは 401）
 
-#### 対象ページ（13 ページ）
+#### 対象ページ（15 ページ）
 
 hide リンクとサーバー側除外ロジックを実装するページ:
 
@@ -213,6 +213,8 @@ hide リンクとサーバー側除外ロジックを実装するページ:
 | `/noobstories` | 新規ユーザー投稿一覧（投稿日時降順） |
 | `/from` | ドメイン別投稿一覧（投稿日時降順） |
 | `/polls` | 投票投稿一覧（投稿日時降順） |
+| `/pool` | pool 投稿一覧（`pooled_at` 降順、#194） |
+| `/invited` | invited 投稿一覧（`invited_at` 降順、#194） |
 | `/search` | 検索結果（stories タブ、関連度・日時順） |
 
 加えて `/item/[id]` 詳細ページのメタ行にも hide リンクがあるが、単体表示のため一覧除外ロジックは不要（hide 後にリロードしても通常表示されたまま）。`/user/[id]/hidden` は hide 済み一覧を表示する管理ページで、除外ではなく逆に hidden のみを表示する。username 変更時は L96 の通り旧 URL 子ルート `hidden` も 301 リダイレクトで追従する。
@@ -264,6 +266,31 @@ hide / un-hide のクライアント呼び出し（`POST /api/hide` のトグル
 - vouch 成功時: `dead = 0` に戻し、関連する flags レコードを **全削除**（再炎上防止）
 - 自分の投稿/コメントには vouch 不可
 - vouch リンクは /item/{id} の単体ページでのみ表示
+
+### pool / invited (#194)
+
+本家 HN の second-chance pool と invited 相当。埋もれた投稿を拾い直すための、管理者による選出機構。
+
+**pool（再掲候補）**
+
+- 管理者（`is_admin = 1`）のみが、story を pool に入れたり外したりできる（選出者は管理者のみに限定する。本家 HN で選出が編集側の行為であることに倣う）
+- 操作は `/item/{id}` のアクション行の **pool / unpool** リンク（管理者ログイン時のみ表示）から `POST /api/pool` を呼ぶ。トグル式で、`in_pool` の切替と同時に `pooled_at` を設定 / クリアする
+- 非管理者は API を直接叩いても 403。dead な story は pool に入れられない。ただし、既に pool 入りの story を外す（unpool）操作は dead でも許可する（dead 化した story を pool から掃除できるようにするため）
+- `/item/{id}` のリンク表示条件: story が dead の場合、管理者向けリンクは **pool**（追加）と **invite** を出さず、`in_pool = 1` のときだけ **unpool** を出す。dead でない場合は従来どおり pool / unpool と invite（未招待時）を出す
+- pool 入りの story は `/pool` に `pooled_at` 降順で並ぶ（dead は `showdead` 設定に従う）
+- フロントページへの差し込み: **1ページ目のときだけ**、通常ランキングの表示分の末尾に pool 投稿を最大3件ランダムで追加する。表示分はログイン時は通常ランキングの表示30件、未ログイン時は通常分（最大60件）で、差し込み先はそれぞれその末尾になる。表示中の story・ログイン中ユーザーが hidden した story は除外し、dead は `showdead` のときだけ含める。通常ランキングの順序には一切干渉しない（差し込みは末尾への追加のみ）
+- More リンクの有無（`hasMore`）は差し込み前の通常分の件数で判定する。そのため未ログイン時に通常分が60件の場合は More リンクを出さない（差し込みで表示が63件になっても変わらない）。これは #194 以前からの既存挙動で、本 PR では変えない
+
+**invited（再投稿への招待）**
+
+- 管理者のみが、story を invited にできる。操作は `/item/{id}` のアクション行の **invite** リンク（管理者ログイン時・未招待時のみ表示）から `POST /api/invite` を呼ぶ
+- invite は一方向のみ（解除はない）。`invited = 1` と `invited_at` を設定する。dead な story は新規に招待できない。ただし、既に `invited = 1` の story への invite は dead でも冪等に成功する（`invited_at` は保持する）
+- invited の story は `/invited` に `invited_at` 降順で並ぶ（dead は `showdead` 設定に従う）
+- 両ページ共通の取得上限: `/pool`・`/invited` の取得は総数600件を上限とし、それを超える分は後続ページでも表示されない（pool はキュレーションされた小規模な一覧である前提の意図的な上限）
+
+**Lists への掲載**
+
+- `/lists` には `front` の直後に `pool`、その直後に `invited` を置く。本家 HN の Lists に pool / invited の両方が載っていることに倣い、選出の結果を辿れる場所として invited も Lists に置く（選出操作自体は管理者専用だが、一覧の閲覧は全ユーザーに開く）
 
 ### ランキング降格（flag による score ペナルティ）
 

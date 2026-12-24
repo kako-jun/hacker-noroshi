@@ -273,7 +273,9 @@ env: `TURNSTILE_SITE_KEY`（public）と `TURNSTILE_SECRET_KEY`（secret）。
 | `/noobstories` | 新規ユーザー（過去14日以内）の投稿 |
 | `/noobcomments` | 新規ユーザー（過去14日以内）のコメント |
 | `/leaders` | karma 上位30ユーザーのリーダーボード |
-| `/lists` | ブラウズリンク集（本家HN順、実装済み13項目を掲載） |
+| `/pool` | pool 投稿一覧（`pooled_at` 降順、#194） |
+| `/invited` | invited 投稿一覧（`invited_at` 降順、#194） |
+| `/lists` | ブラウズリンク集（本家HN順、実装済み16項目を掲載） |
 | `/item/[id]` | ストーリー詳細 + コメントスレッド + 編集（story 専用。id が story でなければ `/comment/[id]` へ 308 リダイレクト） |
 | `/comment/[id]` | コメントパーマリンク（#164。`stories` と `comments` が id 空間を共有するため、コメントは `/item` と分離したこのルートで解決する） |
 | `/user/[id]` | ユーザープロフィール + 編集 |
@@ -301,6 +303,8 @@ env: `TURNSTILE_SITE_KEY`（public）と `TURNSTILE_SECRET_KEY`（secret）。
 | `/api/hide` | 非表示 API エンドポイント |
 | `/api/flag` | フラグ API エンドポイント（karma>=30、トグル、5件で dead 自動化） |
 | `/api/vouch` | Vouch API エンドポイント（dead アイテムを復活、関連 flags を全削除） |
+| `/api/pool` | pool 選出 API エンドポイント（管理者のみ、トグル、#194） |
+| `/api/invite` | invite 選出 API エンドポイント（管理者のみ、一方向・冪等、#194） |
 | `/api/v0/topstories.json` | 公開 API: フロントページ id 配列（HN 互換） |
 | `/api/v0/newstories.json` | 公開 API: 新着 id 配列 |
 | `/api/v0/beststories.json` | 公開 API: 高得点 id 配列 |
@@ -366,6 +370,9 @@ env: `TURNSTILE_SITE_KEY`（public）と `TURNSTILE_SECRET_KEY`（secret）。
 | `getPollOptionsVoted()` | ログインユーザーが投票済みの option_id Set を返す（#74） |
 | `getPollOptionById()` | poll_option の存在確認 + 紐づく story_id（vote API のバリデーション、#74） |
 | `getPolls()` | type='poll' の stories 一覧（points 降順、#74） |
+| `getPoolStories()` | in_pool=1 の stories 一覧（`pooled_at` 降順、/pool 用、#194） |
+| `getInvitedStories()` | invited=1 の stories 一覧（`invited_at` 降順、/invited 用、#194） |
+| `getRandomPoolStories()` | フロント差し込み用に in_pool=1 からランダム取得（除外 id・hidden サブクエリ対応、#194） |
 
 ## ランキングスコア計算式
 
