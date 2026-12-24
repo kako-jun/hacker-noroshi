@@ -186,24 +186,32 @@
 	}
 
 	// pool 選出トグル（#194）。管理者のみ表示。vouch と同じく成功後に invalidateAll で追従させる。
+	// 連打で逆トグルされるのを防ぐ in-flight ガード（hide の toggleHideStory と同型・#194 S2）。
+	let poolStoryInFlight = false;
 	async function poolStory() {
 		if (!data.user) {
 			window.location.href = '/login';
 			return;
 		}
 		if (data.mode !== 'story') return;
-		const res = await fetch('/api/pool', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ itemId: data.story.id })
-		});
-		if (res.ok) {
-			const result: { pooled: boolean } = await res.json();
-			localStoryInPool = result.pooled ? 1 : 0;
-			await invalidateAll();
-		} else {
-			const result = (await res.json()) as { error?: string };
-			alert(result.error || 'Pool failed');
+		if (poolStoryInFlight) return;
+		poolStoryInFlight = true;
+		try {
+			const res = await fetch('/api/pool', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ itemId: data.story.id })
+			});
+			if (res.ok) {
+				const result: { pooled: boolean } = await res.json();
+				localStoryInPool = result.pooled ? 1 : 0;
+				await invalidateAll();
+			} else {
+				const result = (await res.json()) as { error?: string };
+				alert(result.error || 'Pool failed');
+			}
+		} finally {
+			poolStoryInFlight = false;
 		}
 	}
 

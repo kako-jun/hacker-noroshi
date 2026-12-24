@@ -9,7 +9,7 @@
  * 対応する SQL:
  *   - db.ts: getStoryById / getStories(rank) / getPoolStories / getInvitedStories /
  *     getRandomPoolStories / getVotedStoryIds / getHiddenStoryIds / getFlaggedItemIds
- *   - /api/pool・/api/invite の UPDATE 3種
+ *   - /api/pool の条件付きトグル UPDATE（changes を返す）と /api/invite の UPDATE
  *
  * getRandomPoolStories の RANDOM() は再現しない（候補を保持順で返し LIMIT で切る）。
  * テスト側はランダム性そのものではなく、件数と集合の性質だけを主張すること。
@@ -94,7 +94,7 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 		return sql.includes('s.dead = 0') ? rows.filter((r) => r.dead === 0) : rows;
 	}
 
-	function exec(sql: string, params: unknown[]): { all: unknown[]; first: unknown } {
+	function exec(sql: string, params: unknown[]): { all: unknown[]; first: unknown; changes?: number } {
 		const s = sql.replace(/\s+/g, ' ').trim();
 
 		// getRandomPoolStories: ... WHERE s.in_pool = 1 [AND s.dead = 0]
@@ -198,26 +198,25 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 			return { all: rows, first: rows[0] ?? null };
 		}
 
-		// /api/pool 入り: UPDATE stories SET in_pool = 1, pooled_at = ? WHERE id = ?
-		if (/^UPDATE stories SET in_pool = 1, pooled_at = \? WHERE id = \?$/i.test(s)) {
+		// /api/pool トグル（条件付き UPDATE 1文・#194 S1）:
+		//   UPDATE stories SET in_pool = CASE WHEN in_pool = 1 THEN 0 ELSE 1 END,
+		//     pooled_at = CASE WHEN in_pool = 1 THEN NULL ELSE ? END
+		//   WHERE id = ? AND (in_pool = 1 OR dead = 0)
+		// CASE 内の in_pool は更新前の値で評価する。
+		if (/^UPDATE stories SET in_pool = CASE WHEN in_pool = 1 THEN 0 ELSE 1 END/i.test(s)) {
 			const [pooledAt, id] = params as [string, number];
 			const row = stories.find((x) => x.id === id);
-			if (row) {
+			if (!row || !(row.in_pool === 1 || row.dead === 0)) {
+				return { all: [], first: null, changes: 0 };
+			}
+			if (row.in_pool === 1) {
+				row.in_pool = 0;
+				row.pooled_at = null;
+			} else {
 				row.in_pool = 1;
 				row.pooled_at = pooledAt;
 			}
-			return { all: [], first: null };
-		}
-
-		// /api/pool 解除: UPDATE stories SET in_pool = 0, pooled_at = NULL WHERE id = ?
-		if (/^UPDATE stories SET in_pool = 0, pooled_at = NULL WHERE id = \?$/i.test(s)) {
-			const id = params[0] as number;
-			const row = stories.find((x) => x.id === id);
-			if (row) {
-				row.in_pool = 0;
-				row.pooled_at = null;
-			}
-			return { all: [], first: null };
+			return { all: [], first: null, changes: 1 };
 		}
 
 		// /api/invite: UPDATE stories SET invited = 1, invited_at = ? WHERE id = ?
@@ -238,7 +237,7 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 		bind: (...params: unknown[]) => Stmt;
 		first: <T>() => Promise<T | null>;
 		all: <T>() => Promise<{ results: T[] }>;
-		run: () => Promise<void>;
+		run: () => Promise<{ meta: { changes: number } }>;
 	};
 
 	function prepare(sql: string): Stmt {
@@ -255,7 +254,8 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 				return { results: exec(sql, bound).all as T[] };
 			},
 			async run() {
-				exec(sql, bound);
+				const r = exec(sql, bound);
+				return { meta: { changes: r.changes ?? 0 } };
 			}
 		};
 		return stmt;
