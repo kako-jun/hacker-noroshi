@@ -5,6 +5,14 @@
 			<td>指定した日のフロントページ投稿</td>
 		</tr>
 		<tr>
+			<td><a href="/pool">pool</a></td>
+			<td>フロントページ再掲の候補に選ばれた投稿</td>
+		</tr>
+		<tr>
+			<td><a href="/invited">invited</a></td>
+			<td>見過ごされて再投稿に招待された投稿</td>
+		</tr>
+		<tr>
 			<td><a href="/highlights">highlights</a></td>
 			<td>全期間で最も支持されたコメント</td>
 		</tr>

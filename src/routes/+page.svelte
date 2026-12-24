@@ -10,5 +10,5 @@
 	votedIds={data.votedIds}
 	flaggedIds={data.flaggedIds}
 	rankStart={(data.page - 1) * 30}
-	moreHref={data.stories.length === 30 ? `/?p=${data.page + 1}` : null}
+	moreHref={data.hasMore ? `/?p=${data.page + 1}` : null}
 />
