@@ -193,6 +193,66 @@ for (const lp of listPages) {
 			expect(over.stories.length).toBe(30);
 			expect(over.hasMore).toBe(true);
 		});
+
+		it('L7: ?p=abc（NaN）は1ページ目として動作する', async () => {
+			const { db } = makePoolInviteMockDB({ stories: lp.fixture(5) });
+			const data = await lp.call(db, null, `${lp.path}?p=abc`);
+			expect(data.page).toBe(1);
+			expect(data.stories.map((s) => s.id)).toEqual([5, 4, 3, 2, 1]);
+			expect(data.hasMore).toBe(false);
+		});
+
+		it('L8: ?p=0 は1ページ目として動作する', async () => {
+			const { db } = makePoolInviteMockDB({ stories: lp.fixture(5) });
+			const data = await lp.call(db, null, `${lp.path}?p=0`);
+			expect(data.page).toBe(1);
+			expect(data.stories.map((s) => s.id)).toEqual([5, 4, 3, 2, 1]);
+			expect(data.hasMore).toBe(false);
+		});
+
+		it('L9: ?p=-1 は1ページ目として動作する', async () => {
+			const { db } = makePoolInviteMockDB({ stories: lp.fixture(5) });
+			const data = await lp.call(db, null, `${lp.path}?p=-1`);
+			expect(data.page).toBe(1);
+			expect(data.stories.map((s) => s.id)).toEqual([5, 4, 3, 2, 1]);
+			expect(data.hasMore).toBe(false);
+		});
+
+		it('L10: 初期取得幅の大半が hidden のとき top-up で表示ウィンドウが満たされる', async () => {
+			// 全100件。初期取得（page×60=60件）は新しい順 id=100..41 で、
+			// そのうち id=51..100（50件）を hidden にすると表示分は10件しか残らない。
+			// top-up で取得幅が120件に広がると未 hidden の id=50..1 が届き、
+			// 表示ウィンドウ30件（id=50..21）が満たされる。
+			const hidden = Array.from({ length: 50 }, (_, i) => ({
+				user_id: 42,
+				story_id: 51 + i
+			}));
+			const { db } = makePoolInviteMockDB({ stories: lp.fixture(100), hidden });
+			const data = await lp.call(db, makeUser(), lp.path);
+			expect(data.page).toBe(1);
+			expect(data.stories.map((s) => s.id)).toEqual(
+				Array.from({ length: 30 }, (_, i) => 50 - i)
+			);
+			// 未 hidden は50件あるので、ウィンドウの先にもまだある
+			expect(data.hasMore).toBe(true);
+		});
+
+		it('L11: 取得総数が上限600件に達してもウィンドウを満たせなければ hasMore=false で確定する', async () => {
+			// 全600件のうち未 hidden は最古の id=1..10 の10件だけ。
+			// 取得幅を 60→120→240→480→600 と広げても表示分は10件に届かず、
+			// 上限到達で再取得が止まり（無限ループしない）hasMore=false になる。
+			const hidden = Array.from({ length: 590 }, (_, i) => ({
+				user_id: 42,
+				story_id: 11 + i
+			}));
+			const { db } = makePoolInviteMockDB({ stories: lp.fixture(600), hidden });
+			const data = await lp.call(db, makeUser(), lp.path);
+			expect(data.page).toBe(1);
+			expect(data.stories.map((s) => s.id)).toEqual(
+				Array.from({ length: 10 }, (_, i) => 10 - i)
+			);
+			expect(data.hasMore).toBe(false);
+		});
 	});
 }
 
