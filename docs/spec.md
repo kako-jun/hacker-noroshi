@@ -292,6 +292,10 @@ hide / un-hide のクライアント呼び出し（`POST /api/hide` のトグル
 
 - `/lists` には `front` の直後に `pool`、その直後に `invited` を置く。本家 HN の Lists に pool / invited の両方が載っていることに倣い、選出の結果を辿れる場所として invited も Lists に置く（選出操作自体は管理者専用だが、一覧の閲覧は全ユーザーに開く）
 
+**ヘッダーのページ名（topright）**
+
+- `/pool`・`/invited` は他の一覧ページと同様、ヘッダーにページ名（topright: `pool` / `invited`）を表示する（#197。本家 HN のヘッダーにも現在ページ名が出る）
+
 ### ランキング降格（flag による score ペナルティ）
 
 通常のランキングスコアにフラグ数のペナルティを掛ける:
