@@ -120,26 +120,34 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 		}
 
 		// getPoolStories: ... WHERE s.in_pool = 1 [AND s.dead = 0]
-		//   ORDER BY s.pooled_at DESC LIMIT ? OFFSET ?
-		if (/s\.in_pool = 1/i.test(s) && /ORDER BY s\.pooled_at DESC LIMIT \? OFFSET \?$/i.test(s)) {
+		//   ORDER BY s.pooled_at DESC, s.id DESC LIMIT ? OFFSET ?
+		if (/s\.in_pool = 1/i.test(s) && /ORDER BY s\.pooled_at DESC, s\.id DESC LIMIT \? OFFSET \?$/i.test(s)) {
 			const [limit, offset] = params as [number, number];
 			let rows = stories.filter((r) => r.in_pool === 1);
 			rows = deadFiltered(rows, s);
 			rows = [...rows].sort((a, b) =>
-				(a.pooled_at ?? '') < (b.pooled_at ?? '') ? 1 : (a.pooled_at ?? '') > (b.pooled_at ?? '') ? -1 : 0
+				(a.pooled_at ?? '') < (b.pooled_at ?? '')
+					? 1
+					: (a.pooled_at ?? '') > (b.pooled_at ?? '')
+						? -1
+						: b.id - a.id
 			);
 			const out = rows.slice(offset, offset + limit).map(enrich);
 			return { all: out, first: out[0] ?? null };
 		}
 
 		// getInvitedStories: ... WHERE s.invited = 1 [AND s.dead = 0]
-		//   ORDER BY s.invited_at DESC LIMIT ? OFFSET ?
-		if (/s\.invited = 1/i.test(s) && /ORDER BY s\.invited_at DESC LIMIT \? OFFSET \?$/i.test(s)) {
+		//   ORDER BY s.invited_at DESC, s.id DESC LIMIT ? OFFSET ?
+		if (/s\.invited = 1/i.test(s) && /ORDER BY s\.invited_at DESC, s\.id DESC LIMIT \? OFFSET \?$/i.test(s)) {
 			const [limit, offset] = params as [number, number];
 			let rows = stories.filter((r) => r.invited === 1);
 			rows = deadFiltered(rows, s);
 			rows = [...rows].sort((a, b) =>
-				(a.invited_at ?? '') < (b.invited_at ?? '') ? 1 : (a.invited_at ?? '') > (b.invited_at ?? '') ? -1 : 0
+				(a.invited_at ?? '') < (b.invited_at ?? '')
+					? 1
+					: (a.invited_at ?? '') > (b.invited_at ?? '')
+						? -1
+						: b.id - a.id
 			);
 			const out = rows.slice(offset, offset + limit).map(enrich);
 			return { all: out, first: out[0] ?? null };

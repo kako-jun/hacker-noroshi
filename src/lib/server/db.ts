@@ -1307,7 +1307,7 @@ export async function getPoolStories(
 		FROM stories s
 		JOIN users u ON s.user_id = u.id
 		WHERE s.in_pool = 1 ${deadFilter}
-		ORDER BY s.pooled_at DESC
+		ORDER BY s.pooled_at DESC, s.id DESC
 		LIMIT ? OFFSET ?
 	`;
 	const result = await db.prepare(sql).bind(limit, offset).all<StoryRow>();
@@ -1328,7 +1328,7 @@ export async function getInvitedStories(
 		FROM stories s
 		JOIN users u ON s.user_id = u.id
 		WHERE s.invited = 1 ${deadFilter}
-		ORDER BY s.invited_at DESC
+		ORDER BY s.invited_at DESC, s.id DESC
 		LIMIT ? OFFSET ?
 	`;
 	const result = await db.prepare(sql).bind(limit, offset).all<StoryRow>();

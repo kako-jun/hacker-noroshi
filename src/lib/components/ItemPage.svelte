@@ -282,6 +282,23 @@
 	let storyDead = $derived(localStoryDead ?? (data.mode === 'story' ? data.story.dead : 0));
 	let storyInPool = $derived(localStoryInPool ?? (data.mode === 'story' ? data.story.in_pool : 0));
 	let storyInvited = $derived(localStoryInvited ?? (data.mode === 'story' ? data.story.invited : 0));
+	// pool / invite リンクの表示条件（is_admin × dead × in_pool × invited）の正本（#194 N2）。
+	// テンプレート側と itemMetaHintKeys 側はどちらもこの導出値だけを参照する。
+	// dead のときは pool 追加・invite を出さず、in_pool のときだけ unpool（掃除用）を出す。
+	let showPoolAction = $derived<'pool' | 'unpool' | null>(
+		data.mode !== 'story' || data.user?.is_admin !== 1
+			? null
+			: storyDead === 1
+				? storyInPool === 1
+					? 'unpool'
+					: null
+				: storyInPool === 1
+					? 'unpool'
+					: 'pool'
+	);
+	let showInvite = $derived(
+		data.mode === 'story' && data.user?.is_admin === 1 && storyDead !== 1 && storyInvited !== 1
+	);
 	let targetCommentFlagged = $derived(localTargetCommentFlagged ?? (data.mode === 'comment' ? data.commentFlagged : false));
 	let targetCommentDead = $derived(localTargetCommentDead ?? (data.mode === 'comment' ? data.targetComment.dead : 0));
 	let commentVoteStatesFromServer = $derived(data.commentVoteStates as Record<number, 'up' | 'down'>);
@@ -551,18 +568,11 @@
 		if (canFlagItem(data.story.user_id)) {
 			keys.push('item.flag');
 		}
-		if (data.user?.is_admin === 1) {
-			if (storyDead === 1) {
-				// dead のときは pool 追加・invite を出さず、外す（unpool）だけ出す（#194）
-				if (storyInPool === 1) {
-					keys.push('item.unpool');
-				}
-			} else {
-				keys.push(storyInPool === 1 ? 'item.unpool' : 'item.pool');
-				if (storyInvited !== 1) {
-					keys.push('item.invite');
-				}
-			}
+		if (showPoolAction !== null) {
+			keys.push(showPoolAction === 'unpool' ? 'item.unpool' : 'item.pool');
+		}
+		if (showInvite) {
+			keys.push('item.invite');
 		}
 		return keys;
 	});
@@ -920,18 +930,11 @@
 			{#if canFlagItem(data.story.user_id) && storyDead === 1}
 				| <a href="#vouch" title={tooltipJa('vouch')} onclick={(e) => { e.preventDefault(); vouchStory(); }}>vouch</a>
 			{/if}
-			{#if data.user?.is_admin === 1}
-				{#if storyDead === 1}
-					<!-- dead のときは pool 追加・invite を出さず、外す（unpool）だけ出す（#194） -->
-					{#if storyInPool === 1}
-						| <a href="#pool" title={tooltipJa('un-pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>unpool</a>
-					{/if}
-				{:else}
-					| <a href="#pool" title={tooltipJa(storyInPool === 1 ? 'un-pool' : 'pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>{storyInPool === 1 ? 'unpool' : 'pool'}</a>
-					{#if storyInvited !== 1}
-						| <a href="#invite" title={tooltipJa('invite')} onclick={(e) => { e.preventDefault(); inviteStory(); }}>invite</a>
-					{/if}
-				{/if}
+			{#if showPoolAction !== null}
+				| <a href="#pool" title={tooltipJa(showPoolAction === 'unpool' ? 'un-pool' : 'pool')} onclick={(e) => { e.preventDefault(); poolStory(); }}>{showPoolAction === 'unpool' ? 'unpool' : 'pool'}</a>
+			{/if}
+			{#if showInvite}
+				| <a href="#invite" title={tooltipJa('invite')} onclick={(e) => { e.preventDefault(); inviteStory(); }}>invite</a>
 			{/if}
 			| <a href="#comments">{data.comments.length} comment{data.comments.length !== 1 ? "s" : ""}</a>
 		</div>
