@@ -265,6 +265,28 @@ hide / un-hide のクライアント呼び出し（`POST /api/hide` のトグル
 - 自分の投稿/コメントには vouch 不可
 - vouch リンクは /item/{id} の単体ページでのみ表示
 
+### pool / invited (#194)
+
+本家 HN の second-chance pool と invited 相当。埋もれた投稿を拾い直すための、管理者による選出機構。
+
+**pool（再掲候補）**
+
+- 管理者（`is_admin = 1`）のみが、story を pool に入れたり外したりできる（選出者は管理者のみに限定する。本家 HN で選出が編集側の行為であることに倣う）
+- 操作は `/item/{id}` のアクション行の **pool / unpool** リンク（管理者ログイン時のみ表示）から `POST /api/pool` を呼ぶ。トグル式で、`in_pool` の切替と同時に `pooled_at` を設定 / クリアする
+- 非管理者は API を直接叩いても 403。dead な story は pool に入れられない
+- pool 入りの story は `/pool` に `pooled_at` 降順で並ぶ（dead は `showdead` 設定に従う）
+- フロントページへの差し込み: **1ページ目のときだけ**、通常ランキングの表示30件の末尾に pool 投稿を最大3件ランダムで追加する。表示中の story・ログイン中ユーザーが hidden した story は除外し、dead は `showdead` のときだけ含める。通常ランキングの順序には一切干渉しない（差し込みは末尾への追加のみ）
+
+**invited（再投稿への招待）**
+
+- 管理者のみが、story を invited にできる。操作は `/item/{id}` のアクション行の **invite** リンク（管理者ログイン時・未招待時のみ表示）から `POST /api/invite` を呼ぶ
+- invite は一方向のみ（解除はない）。`invited = 1` と `invited_at` を設定する。dead な story は招待できない
+- invited の story は `/invited` に `invited_at` 降順で並ぶ（dead は `showdead` 設定に従う）
+
+**Lists への掲載**
+
+- `/lists` には `front` の直後に `pool`、その直後に `invited` を置く。本家 HN の Lists に pool / invited の両方が載っていることに倣い、選出の結果を辿れる場所として invited も Lists に置く（選出操作自体は管理者専用だが、一覧の閲覧は全ユーザーに開く）
+
 ### ランキング降格（flag による score ペナルティ）
 
 通常のランキングスコアにフラグ数のペナルティを掛ける:
