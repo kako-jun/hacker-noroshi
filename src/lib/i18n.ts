@@ -320,7 +320,9 @@ export const TOOLTIP_JA = {
 	flag: '通報する',
 	'un-flag': '通報を取り消す',
 	vouch: '復活させる（dead 解除）',
-	pool: 'フロントページ再掲候補（pool）に入れる',
+	// pool は topright（ページ名）とアクションリンクでキーを共用するため、
+	// どちらの title にも使える中立形にする（#197 レビュー S1）
+	pool: 'フロントページ再掲候補（pool）',
 	'un-pool': 'pool から外す',
 	invite: '再投稿へ招待する（invited）',
 	favorite: 'お気に入りに追加',

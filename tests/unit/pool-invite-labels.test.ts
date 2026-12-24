@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { assistHint, assistIntro } from '../../src/lib/assist';
-import { LOCALES, UI_LABELS, label, tooltipJa } from '../../src/lib/i18n';
+import { LOCALES, UI_LABELS, label, tooltip, tooltipJa } from '../../src/lib/i18n';
 
 describe('UI_LABELS の pool / invite キー (#194)', () => {
 	it('V1: en に pool / un-pool / invite がある', () => {
@@ -50,6 +50,18 @@ describe('topright（ヘッダーページ名）用ラベル (#197)', () => {
 
 	it('V9: TOOLTIP_JA に invited（ページ名説明）がある', () => {
 		expect(tooltipJa('invited')).toBe('再投稿へ招待されたストーリー');
+	});
+
+	it('V10: レイアウトが使う tooltip(key, locale) 経由でも両ロケールで引ける', () => {
+		// en UI の title は TOOLTIP_JA、ja UI の title は英語ラベル（既存仕様）
+		expect(tooltip('invited', 'en')).toBe('再投稿へ招待されたストーリー');
+		expect(tooltip('invited', 'ja')).toBe('invited');
+		expect(tooltip('pool', 'ja')).toBe('pool');
+	});
+
+	it('V11: pool の tooltip は topright とアクションで共用できる中立形（レビュー S1）', () => {
+		expect(tooltip('pool', 'en')).toBe('フロントページ再掲候補（pool）');
+		expect(tooltipJa('pool')).toBe('フロントページ再掲候補（pool）');
 	});
 });
 
