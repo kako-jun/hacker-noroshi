@@ -286,6 +286,7 @@ hide / un-hide のクライアント呼び出し（`POST /api/hide` のトグル
 - 管理者のみが、story を invited にできる。操作は `/item/{id}` のアクション行の **invite** リンク（管理者ログイン時・未招待時のみ表示）から `POST /api/invite` を呼ぶ
 - invite は一方向のみ（解除はない）。`invited = 1` と `invited_at` を設定する。dead な story は新規に招待できない。ただし、既に `invited = 1` の story への invite は dead でも冪等に成功する（`invited_at` は保持する）
 - invited の story は `/invited` に `invited_at` 降順で並ぶ（dead は `showdead` 設定に従う）
+- 両ページ共通の取得上限: `/pool`・`/invited` の取得は総数600件を上限とし、それを超える分は後続ページでも表示されない（pool はキュレーションされた小規模な一覧である前提の意図的な上限）
 
 **Lists への掲載**
 
