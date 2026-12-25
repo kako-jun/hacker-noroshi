@@ -63,10 +63,10 @@ describe('christmasRankClass', () => {
 	});
 });
 
-describe('クリスマス採用色（#192、モック実ピクセル採取値）', () => {
+describe('クリスマス採用色（#192、本家実測 2026-12-25 13:03 JST、#199）', () => {
 	it('定数が採用色と一致する', () => {
-		expect(CHRISTMAS_HEADER_BG).toBe('#8b0000');
-		expect(CHRISTMAS_RANK_ODD_COLOR).toBe('#c80000');
-		expect(CHRISTMAS_RANK_EVEN_COLOR).toBe('#008000');
+		expect(CHRISTMAS_HEADER_BG).toBe('#cc1010');
+		expect(CHRISTMAS_RANK_ODD_COLOR).toBe('#be2828');
+		expect(CHRISTMAS_RANK_EVEN_COLOR).toBe('#005a00');
 	});
 });

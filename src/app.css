@@ -142,9 +142,9 @@ a:hover {
 }
 
 /* 本家 HN のクリスマス仕様（#192）: 12/25 UTC の間だけヘッダーを濃い赤にする。
-   色の正本は src/lib/christmas.ts の CHRISTMAS_HEADER_BG（モック実ピクセル採取値）。 */
+   色の正本は src/lib/christmas.ts の CHRISTMAS_HEADER_BG（本家実測 2026-12-25 13:03 JST、#199）。 */
 .hn-header.christmas {
-	background-color: #8b0000;
+	background-color: #cc1010;
 }
 
 .hn-header-logo {
@@ -390,11 +390,11 @@ a:hover {
 /* クリスマス仕様（#192）: 順位番号を赤・緑交互にする。
    色の正本は src/lib/christmas.ts の CHRISTMAS_RANK_ODD_COLOR / CHRISTMAS_RANK_EVEN_COLOR。 */
 .story-rank.christmas-rank-odd {
-	color: #c80000;
+	color: #be2828;
 }
 
 .story-rank.christmas-rank-even {
-	color: #008000;
+	color: #005a00;
 }
 
 .story-vote {
