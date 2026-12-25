@@ -18,13 +18,13 @@ export function isChristmasDayUTC(date: Date): boolean {
 /**
  * クリスマス仕様の採用色（定数の正本はここ。app.css の対応クラスはこの値を写す）。
  *
- * 根拠: 本家の正確な hex は資料（hacker-news-undocumented 等）では確定できなかったため、
- * 承認済みモック（noroshi-christmas-mock2.png）の実ピクセルから採取した値を採用した
- * （2026-12-24、#192）。本家の実色が将来判明したらこの定数と app.css を合わせて直す。
+ * 根拠: 本家実測（2026-12-25 13:03 JST、#199）。当初（2026-12-24、#192）は
+ * 本家の正確な hex が資料で確定できず承認済みモックの実ピクセル採取値を採用していたが、
+ * 12/25 UTC に本家で実色を確認できたため差し替えた。
  */
-export const CHRISTMAS_HEADER_BG = '#8b0000';
-export const CHRISTMAS_RANK_ODD_COLOR = '#c80000';
-export const CHRISTMAS_RANK_EVEN_COLOR = '#008000';
+export const CHRISTMAS_HEADER_BG = '#cc1010';
+export const CHRISTMAS_RANK_ODD_COLOR = '#be2828';
+export const CHRISTMAS_RANK_EVEN_COLOR = '#005a00';
 
 /**
  * 順位番号に付ける色クラス名を返す。
