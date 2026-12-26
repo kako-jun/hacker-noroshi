@@ -288,6 +288,13 @@ hide / un-hide のクライアント呼び出し（`POST /api/hide` のトグル
 - invited の story は `/invited` に `invited_at` 降順で並ぶ（dead は `showdead` 設定に従う）
 - 両ページ共通の取得上限: `/pool`・`/invited` の取得は総数600件を上限とし、それを超える分は後続ページでも表示されない（pool はキュレーションされた小規模な一覧である前提の意図的な上限）
 
+### 一覧ページのページング（#195）
+
+- 表示単位が30件の一覧ページ（フロント `/`、`/active`、`/ask`、`/asknew`、`/best`、`/front`、`/newest`、`/noobstories`、`/show`、`/shownew`、`/from` と、コメント一覧の `/bestcomments`、`/highlights`、`/noobcomments`）は、取得関数をページ指定で呼ばず、先頭から累積取得して hidden 等のフィルタ後に表示ウィンドウ（30件）を切る（共通ヘルパー `src/lib/server/list-window.ts`）。ページ指定で60件ずつ取得すると offset が60件単位で進み、31〜60件目が欠落するため
+- 累積取得の総上限は600件（`/pool`・`/invited` と同じ）。フィルタでウィンドウを満たせない場合は上限まで取得幅を広げる（top-up）
+- 例外: フロント `/`・`/active`・`/ask`・`/best`・`/newest`・`/show` では、未ログイン時は従来どおり60件ブロック表示（ページングに欠落はない）で、30件ウィンドウはログイン時のみ
+- 取得関数側が30件単位で正しくページングしているページ（`/newcomments`、`/polls`、`/search`、ユーザーの submissions 等）は対象外
+
 **Lists への掲載**
 
 - `/lists` には `front` の直後に `pool`、その直後に `invited` を置く。本家 HN の Lists に pool / invited の両方が載っていることに倣い、選出の結果を辿れる場所として invited も Lists に置く（選出操作自体は管理者専用だが、一覧の閲覧は全ユーザーに開く）

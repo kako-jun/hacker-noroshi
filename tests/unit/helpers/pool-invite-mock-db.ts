@@ -7,7 +7,7 @@
  * この機能専用の in-memory モックを切り出した（共有モックは変更しない）。
  *
  * 対応する SQL:
- *   - db.ts: getStoryById / getStories(rank) / getPoolStories / getInvitedStories /
+ *   - db.ts: getStoryById / getStories(rank・newest・best) / getPoolStories / getInvitedStories /
  *     getRandomPoolStories / getVotedStoryIds / getHiddenStoryIds / getFlaggedItemIds
  *   - /api/pool の条件付きトグル UPDATE（changes を返す）と /api/invite の UPDATE
  *
@@ -169,6 +169,34 @@ export function makePoolInviteMockDB(initial?: PoolInviteMockDBOpts) {
 			let rows = deadFiltered([...stories], s);
 			rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
 			const out = rows.slice(0, limit).map(enrich);
+			return { all: out, first: out[0] ?? null };
+		}
+
+		// getStories (newest): SELECT s.*, ... [WHERE s.type = ? AND s.dead = 0]
+		//   ORDER BY s.created_at DESC LIMIT ? OFFSET ?（#195 の一覧テスト用に追加）
+		if (/^SELECT s\.\*,/i.test(s) && /ORDER BY s\.created_at DESC LIMIT \? OFFSET \?$/i.test(s)) {
+			const limit = params[params.length - 2] as number;
+			const offset = params[params.length - 1] as number;
+			let rows = deadFiltered([...stories], s);
+			if (s.includes('s.type = ?')) {
+				const type = params[0] as string;
+				rows = rows.filter((r) => r.type === type);
+			}
+			rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id));
+			const out = rows.slice(offset, offset + limit).map(enrich);
+			return { all: out, first: out[0] ?? null };
+		}
+
+		// getStories (best): SELECT s.*, ... [WHERE s.dead = 0]
+		//   ORDER BY s.points DESC, s.created_at DESC LIMIT ? OFFSET ?（#195 の一覧テスト用に追加）
+		if (/^SELECT s\.\*,/i.test(s) && /ORDER BY s\.points DESC, s\.created_at DESC LIMIT \? OFFSET \?$/i.test(s)) {
+			const limit = params[params.length - 2] as number;
+			const offset = params[params.length - 1] as number;
+			let rows = deadFiltered([...stories], s);
+			rows.sort(
+				(a, b) => b.points - a.points || (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id)
+			);
+			const out = rows.slice(offset, offset + limit).map(enrich);
 			return { all: out, first: out[0] ?? null };
 		}
 
