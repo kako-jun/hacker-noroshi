@@ -1,22 +1,35 @@
 import type { PageServerLoad } from './$types';
 import { getDB, getStories, getVotedStoryIds, getHiddenStoryIds, getFlaggedItemIds } from '$lib/server/db';
+import { fetchListWindow, sanitizeListPage } from '$lib/server/list-window';
 
 export const load: PageServerLoad = async ({ url, platform, locals }) => {
 	const db = getDB(platform);
-	const page = parseInt(url.searchParams.get('p') || '1', 10);
+	const page = sanitizeListPage(url.searchParams.get('p'));
 	const showdead = locals.user?.showdead === 1;
-	let stories = await getStories(db, { orderBy: 'best', page, limit: 60, showdead });
 
-	let votedIds: Set<number> = new Set();
 	let hiddenIds: Set<number> = new Set();
+	if (locals.user) {
+		hiddenIds = await getHiddenStoryIds(db, locals.user.id);
+	}
+
+	// 先頭から累積取得し、hidden フィルタ後に表示ウィンドウを切る（#195）。
+	// ページ指定で60件ずつ取得すると31〜60件目が欠落する。
+	const win = await fetchListWindow(
+		(p, limit) => getStories(db, { orderBy: 'best', page: p, limit, showdead }),
+		page,
+		(s) => !hiddenIds.has(s.id)
+	);
+	// ログイン時は30件ウィンドウ、未ログイン時は従来どおり60件ブロックで表示する。
+	let stories = locals.user ? win.items : win.all.slice((page - 1) * 60, page * 60);
+
+	// voted / flagged は表示分の id だけ取得する（バインド上限対策・#194 M1）。
+	let votedIds: Set<number> = new Set();
 	let flaggedIds: Set<number> = new Set();
 	if (locals.user) {
-		[votedIds, hiddenIds, flaggedIds] = await Promise.all([
+		[votedIds, flaggedIds] = await Promise.all([
 			getVotedStoryIds(db, locals.user.id, stories.map((s) => s.id)),
-			getHiddenStoryIds(db, locals.user.id),
 			getFlaggedItemIds(db, locals.user.id, stories.map((s) => s.id), 'story')
 		]);
-		stories = stories.filter((s) => !hiddenIds.has(s.id)).slice(0, 30);
 	}
 
 	return {

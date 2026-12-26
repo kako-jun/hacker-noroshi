@@ -316,9 +316,30 @@ describe('フロント load の pool 差し込み', () => {
 		const data = await callFrontLoad(mock.db, makeUser(), '/?p=2');
 		const ids = data.stories.map((s) => s.id);
 		expect(ids.length).toBe(30);
-		// 2ページ目の通常分（ランク61〜90件目）だけ。pool id は混ざらない
-		expect(ids).toEqual(Array.from({ length: 30 }, (_, i) => 160 + i));
+		// 2ページ目の通常分（ランク31〜60件目）だけ。pool id は混ざらない。
+		// #195 以前はページ指定取得でランク61〜90件目になっており31〜60件目が欠落していた。
+		expect(ids).toEqual(Array.from({ length: 30 }, (_, i) => 130 + i));
 		for (const id of ids) expect(id).toBeLessThan(900);
+	});
+
+	it('F7: page=3 以降も欠落なく続き、最終ページで hasMore=false (#195)', async () => {
+		const mock = makePoolInviteMockDB({
+			stories: [...normalFixture(125), ...frontPoolFixture(3)]
+		});
+		const user = makeUser();
+		const p3 = await callFrontLoad(mock.db, user, '/?p=3');
+		// ランク61〜90件目
+		expect(p3.stories.map((s) => s.id)).toEqual(Array.from({ length: 30 }, (_, i) => 160 + i));
+		expect(p3.hasMore).toBe(true);
+		const p5 = await callFrontLoad(mock.db, user, '/?p=5');
+		// ランク121〜128件目（通常分残り5件 + ランク最下位の pool 分3件。通常分の一部として並ぶ）
+		expect(p5.stories.map((s) => s.id)).toEqual([
+			...Array.from({ length: 5 }, (_, i) => 220 + i),
+			900,
+			901,
+			902
+		]);
+		expect(p5.hasMore).toBe(false);
 	});
 
 	it('F3: hidden の pool 投稿は差し込まれない', async () => {
@@ -347,8 +368,12 @@ describe('フロント load の pool 差し込み', () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	it('F5: 通常分30件未満（28件）+ 差し込みで表示31件でも hasMore=false', async () => {
-		// 通常分は取得60件から hidden 32件を除いた28件が表示分になる
+	it('F5: hidden が多い場合は top-up で通常分が埋まり、差し込み後も hasMore は通常分の総数で決まる (#195)', async () => {
+		// #194 時点では取得60件から hidden 32件を除いた28件が表示分だった。
+		// #195 の累積取得 + top-up では、hidden を除いた通常分（28件）に加えて
+		// ランク下位の pool 分も通常分として取得され、ウィンドウは30件まで埋まる。
+		// 差し込みは残りの pool 1件が末尾に足され、表示は31件。
+		// hasMore は通常分の総数31件 > 30 で true（2ページ目に残り1件がある）。
 		const normals = normalFixture(60);
 		const hiddenIds = normals.slice(0, 32).map((s) => s.id);
 		const mock = makePoolInviteMockDB({
@@ -360,7 +385,7 @@ describe('フロント load の pool 差し込み', () => {
 		expect(ids.length).toBe(31);
 		expect(ids.slice(0, 28)).toEqual(normals.slice(32).map((s) => s.id));
 		for (const id of ids.slice(28)) expect(id).toBeGreaterThanOrEqual(900);
-		expect(data.hasMore).toBe(false);
+		expect(data.hasMore).toBe(true);
 	});
 
 	it('F6: pool が空なら通常分だけが返る', async () => {
