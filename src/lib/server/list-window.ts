@@ -35,6 +35,12 @@ export interface ListWindow<T> {
  * まだ先がある可能性（取得件数が要求 limit に達している）場合は limit を広げて
  * 再取得する bounded な top-up を行う（総取得上限 LIST_MAX_FETCH。それでも
  * 満たなければ hasMore=false で確定する）。
+ *
+ * 注意: コメント系の取得関数（getBestComments 等）は内部で limit*3 件を
+ * 先読みして delay フィルタ後に slice(0, limit) するため、delay 対象が多いと
+ * 後方にデータがあっても返却件数が limit 未満になり、top-up が打ち止まって
+ * hasMore=false になりうる（#195 レビュー nit・従来の単発取得でも同等の制限。
+ * 欠落ではなく More リンクが出ない側の制限であり、将来課題として残す）。
  */
 export async function fetchListWindow<T>(
 	fetchPage: (page: number, limit: number) => Promise<T[]>,
