@@ -1,5 +1,7 @@
 # ハッカーのろし (Hacker Noroshi)
 
+[![CI](https://github.com/kako-jun/hacker-noroshi/actions/workflows/test.yml/badge.svg)](https://github.com/kako-jun/hacker-noroshi/actions/workflows/test.yml)
+
 <p>
   <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-e78b9e15&format=image&theme=github" alt="Visitors" align="middle"></a>
   <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-e78b9e15&format=image" alt="Welcome" align="middle"></a>
@@ -147,11 +149,22 @@ npm run test:e2e:ui    # Playwright UI モード
 | [docs/testing.md](docs/testing.md) | テスト構成・実行方法 |
 | [scripts/news-bot/README.md](scripts/news-bot/README.md) | ニュース自動投稿スクリプト（RSS → 投稿、AI 不使用） |
 
-## Issue / Contributing
+## コントリビューション
+
+バグ報告とバグ修正の Pull Request を歓迎します。送っていただいた場合は、kako-jun がその内容を利用・改変・再配布することに同意したものとします。
 
 バグ・要望は GitHub Issues へ:
 https://github.com/kako-jun/hacker-noroshi/issues
 
+## 作者
+
+kako-jun
+
+- https://llll-ll.com
+- https://github.com/kako-jun
+
 ## ライセンス
 
-MIT
+Copyright (c) 2026 kako-jun. All rights reserved.（[LICENSE](LICENSE)）
+
+第三者の素材（コード・フォント・画像・データ）には、それぞれのライセンスが適用されます。過去に別のライセンスで公開した版は、引き続きそのライセンスで利用できます。
