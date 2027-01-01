@@ -1,5 +1,10 @@
 # ハッカーのろし (Hacker Noroshi)
 
+<p>
+  <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-e78b9e15&format=image&theme=github" alt="Visitors" align="middle"></a>
+  <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-e78b9e15&format=image" alt="Welcome" align="middle"></a>
+</p>
+
 日本の技術者向けリンク共有・議論サイト。[Hacker News](https://news.ycombinator.com) の日本語クローン。
 
 **HN** = **H**acker **N**oroshi（Hacker News と同じイニシャル、意図的）。
