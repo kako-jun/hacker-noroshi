@@ -1,6 +1,6 @@
 # ハッカーのろし (Hacker Noroshi)
 
-[![CI](https://github.com/kako-jun/hacker-noroshi/actions/workflows/test.yml/badge.svg)](https://github.com/kako-jun/hacker-noroshi/actions/workflows/test.yml)
+[![CI](https://github.com/kako-jun/hacker-noroshi/actions/workflows/test.yml/badge.svg)](https://github.com/kako-jun/hacker-noroshi/actions/workflows/test.yml) [![License: All rights reserved](https://img.shields.io/badge/License-All%20rights%20reserved-lightgrey.svg)](LICENSE)
 
 <p>
   <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-e78b9e15&format=image&theme=github" alt="Visitors" align="middle"></a>
